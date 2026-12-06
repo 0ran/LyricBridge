@@ -27,7 +27,7 @@
 - `wwwroot/index.html`：软件自己的歌词控制页，包含歌词查看、搜索、导入和校准；编译时内嵌到 exe。这不是壁纸页面，不能删除。
 - `build.cmd`、`build.ps1`：独立构建入口。
 - `一键打包到根目录.cmd`：双击后将单文件程序生成在本目录根目录。
-- `网页启动测试.cmd`：启动本目录中的程序并打开歌词网页。
+- `歌词桥网页预览.cmd`：启动本目录中的程序并打开歌词网页。
 - `THIRD_PARTY_NOTICES.md`：软件依赖声明。
 
 ## 构建
@@ -44,7 +44,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RestartRunn
 
 若希望 exe 直接放在本目录根目录，双击 `一键打包到根目录.cmd`。它会生成单文件 `LyricBridge.exe`，并清理临时发布目录。
 
-打包后双击 `网页启动测试.cmd`，可启动托盘程序并打开本机歌词网页。
+打包后双击 `歌词桥网页预览.cmd`，可启动托盘程序并打开本机歌词网页。
 
 运行 `LyricBridge.exe`（或 `release/LyricBridge.exe`）后常驻托盘，右键图标显示菜单。选择“打开潮汐歌词”访问控制页，默认地址为 `http://127.0.0.1:8765`，WebSocket 为 `ws://127.0.0.1:8765`。在线歌词检索需要联网；播放器功能取决于其媒体会话支持。默认不修改开机启动项。
 
@@ -61,8 +61,8 @@ Get-Content .\data\run.log
 
 GitHub 源码仓库包含此目录的源码、控制页、脚本和说明；`.gitignore` 排除了构建产物和个人运行数据。二进制通过 GitHub Releases 发布，可打包 `release/` 中的 exe 与依赖声明，勿附带 `data/`、`lyrics/`、日志或个人缓存。控制页已内嵌，不要求在 exe 旁另外分发 `wwwroot/`。
 
-此目录由原工程根目录的“备份歌词桥工程到exe.cmd”更新。备份是复制源码，不是移动，也不执行编译。不要同时编辑两份源码；以原工程 `bridge/` 为源，修改后重新备份，否则这里的修改可能被覆盖。
+此目录由原工程根目录的“歌词桥备份到EXE.cmd”更新。备份是复制源码，不是移动，也不执行编译。不要同时编辑两份源码；以原工程 `bridge/` 为源，修改后重新备份，否则这里的修改可能被覆盖。
 
-本目录 `build.cmd` 更新 `release/`；`一键打包到根目录.cmd` 将单文件 exe 写入本目录根目录。原工程根目录的两个启动脚本使用的是 `bridge/release/LyricBridge.exe`，应通过原工程的“一键打包歌词桥.cmd”更新。
+本目录 `build.cmd` 更新 `release/`；`一键打包到根目录.cmd` 将单文件 exe 写入本目录根目录。原工程根目录的两个启动脚本使用的是 `bridge/release/LyricBridge.exe`，应通过原工程的“歌词桥备份到EXE并打包.cmd”更新。
 
 本项目自身源码的开源许可证尚未指定；第三方依赖许可证见依赖声明。
