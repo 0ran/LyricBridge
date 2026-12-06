@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- WinExe：双击不弹控制台窗口，常驻托盘后台运行 -->
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>note.ico</ApplicationIcon>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>LyricBridge</AssemblyName>
+    <Product>潮汐歌词 · Tidal Lyrics</Product>
+    <Version>2.0.0</Version>
+    <RootNamespace>LyricBridge</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="note.ico" />
+    <!-- 调试台页面整页内嵌：分发到壁纸项目根目录时只需一个 exe，不用带 wwwroot 文件夹 -->
+    <EmbeddedResource Include="wwwroot\index.html" LogicalName="LyricBridge.wwwroot.index.html" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,330 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace LyricBridge
+{
+    internal sealed class LyricCandidate
+    {
+        public string Id = Guid.NewGuid().ToString("N");
+        public string Source = "", RemoteId = "", AccessKey = "";
+        public string Title = "", Artist = "", Album = "";
+        public double Duration, Score;
+        public LyricDoc Document;
+        public object Summary => new { id = Id, source = Source, title = Title, artist = Artist,
+            album = Album, duration = Duration, score = Math.Round(Score, 2), synced = Document?.Synced };
+    }
+
+    internal static class LyricLoader
+    {
+        private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { IncludeFields = true };
+        private static readonly string SettingsFile = Path.Combine(Program.DataDir, "lyrics-settings.json");
+        private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 2_000_000 };
+        internal static volatile bool OnlineEnabled = ReadOnline();
+
+        private static bool ReadOnline()
+        {
+            try { return JsonDocument.Parse(File.ReadAllText(SettingsFile)).RootElement.GetProperty("online").GetBoolean(); }
+            catch { return true; }
+        }
+        public static void SetOnline(bool enabled)
+        {
+            OnlineEnabled = enabled;
+            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new { online = enabled }));
+        }
+        public static string Norm(string value) => Regex.Replace((value ?? "").Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{Nd}]", "");
+        private static string Version(string value) => string.Join("|", Regex.Matches(value ?? "", @"(?i)\b(?:live|concert|remix|instrumental|acoustic|clean|explicit|radio\s+edit|DJ)\b|演唱会|演唱會|伴奏|现场|翻唱|加速|慢速").Select(m => Regex.Replace(m.Value.ToLowerInvariant(), @"\s+", " ")).Distinct().OrderBy(x => x));
+        private static string TitleIdentity(string value)
+        {
+            // Providers reorder/merge trailing edition labels. Preserve every
+            // label (especially Clean/Live/Remix); only their grouping is cosmetic.
+            string title = WebUtility.HtmlDecode(value ?? "").Normalize(NormalizationForm.FormKC).Trim();
+            var labels = new List<string>();
+            Match suffix;
+            while ((suffix = Regex.Match(title, @"(?:\(([^()]*)\)|\[([^\[\]]*)\])\s*$")).Success)
+            {
+                string content = suffix.Groups[1].Success ? suffix.Groups[1].Value : suffix.Groups[2].Value;
+                labels.AddRange(content.Split('|').Select(Norm).Where(x => x.Length > 0));
+                title = title[..suffix.Index].TrimEnd();
+            }
+            return Norm(title) + (labels.Count == 0 ? "" : "|" + string.Join("|", labels.Distinct().OrderBy(x => x, StringComparer.Ordinal)));
+        }
+        internal static bool LiveAlbum(string value) => Regex.IsMatch(value ?? "", @"(?i)\blive\b|concert|演唱会|演唱會|现场");
+        public static double Score(string candidateTitle, string candidateArtist, string title, string artist, double candidateDuration, double duration)
+        {
+            string a = Norm(candidateTitle), b = Norm(title), ca = Norm(candidateArtist), ar = Norm(artist);
+            if (a.Length == 0 || b.Length == 0 || Version(candidateTitle) != Version(title)) return 0;
+            // Title/artist identity is mandatory; duration alone can never make a match.
+            double titleScore = a == b || TitleIdentity(candidateTitle) == TitleIdentity(title) ? 1
+                : a.Contains(b) || b.Contains(a) ? (double)Math.Min(a.Length, b.Length) / Math.Max(a.Length, b.Length) : 0;
+            if (titleScore < .85) return 0;
+            double artistScore = ar.Length == 0 ? .4 : ca == ar ? 1 : ca.Length > 0 && (ca.Contains(ar) || ar.Contains(ca)) ? .85 : 0;
+            if (ar.Length > 0 && artistScore == 0) return 0;
+            double durationScore = .5;
+            if (duration > 0 && candidateDuration > 0)
+            {
+                double delta = Math.Abs(candidateDuration - duration);
+                if (delta > Math.Max(8, duration * .04)) return 0;
+                durationScore = Math.Max(0, 1 - delta / 12);
+            }
+            return .65 * titleScore + .25 * artistScore + .1 * durationScore;
+        }
+
+        private static string CachePath(string title, string artist, string album) => Path.Combine(Program.DataDir, "cache",
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Norm(title) + "|" + Norm(artist) + "|" + Norm(album)))) + ".json");
+        public static void ClearCache(string title, string artist, string album) => File.Delete(CachePath(title, artist, album));
+        public static void Save(string title, string artist, string album, LyricDoc doc)
+        {
+            if (!doc.Ok) return;
+            try
+            {
+                string target = CachePath(title, artist, album);
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                File.WriteAllText(temp, JsonSerializer.Serialize(doc, Json));
+                File.Move(temp, target, true);
+            }
+            catch (Exception ex) { Console.WriteLine("[缓存] " + ex.Message); }
+        }
+        private static LyricDoc Local(string title, string artist, string album, double duration)
+        {
+            try
+            {
+                var doc = JsonSerializer.Deserialize<LyricDoc>(File.ReadAllText(CachePath(title, artist, album)), Json);
+                if (doc?.Ok == true && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8))
+                { doc.Note = "本地缓存 · " + doc.Note; return doc; }
+            }
+            catch { }
+            // Only exact filenames: fuzzy local matches used to override better online versions.
+            var dirs = new List<string> { Path.Combine(Program.DataDir, "lyrics"), Path.Combine(AppContext.BaseDirectory, "lyrics") };
+            foreach (var folder in new[] { Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData })
+                try { foreach (var dir in Directory.EnumerateDirectories(Environment.GetFolderPath(folder), "foobar2000*"))
+                    { dirs.Add(Path.Combine(dir, "lyrics")); dirs.Add(Path.Combine(dir, "eslyric-data", "lyrics")); } } catch { }
+            var names = new[] { artist + " - " + title, title + " - " + artist, title };
+            foreach (var dir in dirs)
+                foreach (var name in names)
+                    foreach (var ext in new[] { ".lrc", ".txt" })
+                    {
+                        string safe = string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+                        string file = Path.Combine(dir, safe + ext);
+                        try
+                        {
+                            if (!File.Exists(file) || new FileInfo(file).Length > 500_000) continue;
+                            var doc = FromText(File.ReadAllText(file), "local");
+                            if (doc.Ok) { doc.Note = Path.GetFileName(file); doc.Score = 1; return doc; }
+                        }
+                        catch { }
+                    }
+            return null;
+        }
+
+        public static LyricDoc FromText(string text, string source, string translation = "")
+        {
+            text = WebUtility.HtmlDecode(text ?? "");
+            var doc = new LyricDoc { Source = source, Lines = Lrc.Parse(text, out _) };
+            doc.Synced = doc.Lines.Count > 0;
+            if (!doc.Synced) doc.Plain = text.Trim();
+            if (doc.Synced && !string.IsNullOrWhiteSpace(translation))
+                foreach (var line in Lrc.Parse(WebUtility.HtmlDecode(translation), out _))
+                {
+                    var original = doc.Lines.FirstOrDefault(x => Math.Abs(x.T - line.T) < .06);
+                    if (original != null && !original.Text.Split('\n').Contains(line.Text)) original.Text += "\n" + line.Text;
+                }
+            return doc;
+        }
+
+        public static void Retry(PlayState state)
+        {
+            lock (state.Gate)
+            {
+                state.LyricCancel?.Cancel(); state.LyricCancel = null; state.LyricRevision++;
+                state.LyricBusy = false; state.LyricAttempts = 0; state.NextLyricTry = 0;
+                state.Lyr = new LyricDoc();
+            }
+        }
+
+        public static async Task LoadAsync(PlayState state, string key, string title, string artist, string album, double duration)
+        {
+            CancellationTokenSource cancel; long revision;
+            lock (state.Gate)
+            {
+                if (state.Key != key || state.LyricBusy) return;
+                state.LyricBusy = true;
+                state.LyricCancel?.Cancel();
+                cancel = state.LyricCancel = new CancellationTokenSource(TimeSpan.FromSeconds(22));
+                revision = ++state.LyricRevision;
+                state.Lyr = new LyricDoc { Source = "searching", Note = "正在检索歌词" };
+            }
+            try
+            {
+                var doc = await ResolveAsync(title, artist, album, duration, cancel.Token);
+                lock (state.Gate)
+                    if (state.Key == key && state.LyricRevision == revision && !cancel.IsCancellationRequested)
+                    { state.SetLyric(doc); Save(title, artist, album, doc); }
+            }
+            catch (OperationCanceledException)
+            {
+                lock (state.Gate) if (state.Key == key && state.LyricRevision == revision)
+                    state.SetLyric(new LyricDoc { Source = "error", Note = "查询超时，将自动重试；也可手动搜索或导入" });
+            }
+            catch (Exception ex)
+            {
+                lock (state.Gate) if (state.Key == key && state.LyricRevision == revision)
+                    state.SetLyric(new LyricDoc { Source = "error", Note = ex.Message });
+            }
+            finally
+            {
+                lock (state.Gate) if (state.LyricRevision == revision)
+                { state.LyricBusy = false; state.NextLyricTry = PlayState.Now + (state.LyricAttempts < 3 ? 12 : 120); state.LyricCancel = null; }
+                cancel.Dispose();
+            }
+        }
+        public static Task<LyricDoc> ResolveForTest(string title, string artist, double duration) => ResolveAsync(title, artist, "", duration, CancellationToken.None);
+        private static async Task<LyricDoc> ResolveAsync(string title, string artist, string album, double duration, CancellationToken token)
+        {
+            var local = Local(title, artist, album, duration);
+            if (local != null) return local;
+            if (!OnlineEnabled) return new LyricDoc { Source = "local-only", Note = "在线查询已关闭，可导入本地歌词" };
+            var (candidates, trace) = await SearchAsync(title, artist, duration, token, album);
+            LyricDoc plain = null;
+            foreach (var candidate in candidates.Where(c => c.Score >= .84).GroupBy(c => c.Source).SelectMany(g => g.Take(2)).OrderByDescending(c => c.Score))
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    var doc = await FetchAsync(candidate, token);
+                    if (!doc.Ok) continue;
+                    doc.Trace = trace;
+                    if (doc.Synced || doc.Instrumental) return doc;
+                    plain ??= doc;
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                catch (Exception ex) { trace.Add(candidate.Source + " 歌词读取失败: " + ex.Message); }
+            }
+            return plain ?? new LyricDoc { Source = "none", Trace = trace,
+                Note = candidates.Count > 0 ? "没有可靠的自动匹配，请搜索后核对版本并选择" : "未检索到歌词；可重试、修改关键词或导入" };
+        }
+
+        private static string Str(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        private static double Num(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var n) ? n : 0;
+        private static string Artists(JsonElement e, string key) => e.TryGetProperty(key, out var arr) && arr.ValueKind == JsonValueKind.Array ? string.Join(" / ", arr.EnumerateArray().Select(x => Str(x, "name"))) : "";
+        private static string Esc(string s) => Uri.EscapeDataString(s ?? "");
+        private static async Task<JsonDocument> Get(string url, CancellationToken token)
+        {
+            if (!OnlineEnabled) throw new InvalidOperationException("在线查询已关闭");
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.UserAgent.ParseAdd("TidalRoomLyrics/2.0");
+            req.Headers.Referrer = new Uri(url.Contains("qq.com") ? "https://y.qq.com/" : url.Contains("163.com") ? "https://music.163.com/" : "https://lrclib.net/");
+            using var response = await Http.SendAsync(req, HttpCompletionOption.ResponseContentRead, token);
+            response.EnsureSuccessStatusCode();
+            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        }
+
+        public static async Task<(List<LyricCandidate> Candidates, List<string> Trace)> SearchAsync(string title, string artist, double duration, CancellationToken token, string album = "")
+        {
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || artist.Length > 300) throw new ArgumentException("歌名必填，最多 300 字");
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+            budget.CancelAfter(TimeSpan.FromSeconds(12));
+            var tasks = new[] { "lrclib", "netease", "qq", "kugou" }.Select(async source =>
+            {
+                try
+                {
+                    var result = await SearchSource(source, title, artist, duration, budget.Token);
+                    return (Items: result, Trace: source + "：" + result.Count + " 个候选");
+                }
+                catch (Exception ex) { return (Items: new List<LyricCandidate>(), Trace: source + "：" + (ex is OperationCanceledException ? "超时或取消" : ex.Message)); }
+            });
+            var results = await Task.WhenAll(tasks);
+            token.ThrowIfCancellationRequested();
+            var all = results.SelectMany(r => r.Items).ToList();
+            foreach (var c in all)
+            {
+                c.Score = Score(c.Title, c.Artist, title, artist, c.Duration, duration);
+                // Some providers omit "Live" from the title but expose it in the album.
+                if (LiveAlbum(c.Album) != LiveAlbum(album) && c.Album.Length > 0 && !LiveAlbum(title)) c.Score = 0;
+            }
+            var trace = results.Select(r => r.Trace).ToList();
+            foreach (var source in new[] { "lrclib", "netease", "qq", "kugou" })
+            {
+                var best = all.Where(c => c.Source == source).OrderByDescending(c => c.Score).FirstOrDefault();
+                if (best != null) trace.Add(source + "：自动匹配 " + all.Count(c => c.Source == source && c.Score >= .84)
+                    + " 个；最佳候选「" + best.Title + "」 / " + best.Artist + " / " + best.Duration.ToString("0.#", CultureInfo.InvariantCulture)
+                    + " 秒 / 得分 " + best.Score.ToString("0.00", CultureInfo.InvariantCulture));
+            }
+            return (all.OrderByDescending(c => c.Score).Take(40).ToList(), trace);
+        }
+
+        private static async Task<List<LyricCandidate>> SearchSource(string source, string title, string artist, double duration, CancellationToken token)
+        {
+            var result = new List<LyricCandidate>();
+            string query = Esc((title + " " + artist).Trim());
+            if (source == "lrclib")
+            {
+                using var json = await Get("https://lrclib.net/api/search?track_name=" + Esc(title) + (artist.Length > 0 ? "&artist_name=" + Esc(artist) : ""), token);
+                foreach (var e in json.RootElement.EnumerateArray().Take(12))
+                {
+                    var doc = FromText(Str(e, "syncedLyrics"), source);
+                    if (!doc.Ok) doc = FromText(Str(e, "plainLyrics"), source);
+                    doc.Instrumental = e.TryGetProperty("instrumental", out var flag) && flag.ValueKind == JsonValueKind.True;
+                    result.Add(new LyricCandidate { Source = source, Title = Str(e, "trackName"), Artist = Str(e, "artistName"), Album = Str(e, "albumName"), Duration = Num(e, "duration"), Document = doc });
+                }
+            }
+            else if (source == "netease")
+            {
+                using var json = await Get("https://music.163.com/api/search/get/web?s=" + query + "&type=1&limit=10", token);
+                if (json.RootElement.TryGetProperty("result", out var r) && r.TryGetProperty("songs", out var songs))
+                    foreach (var e in songs.EnumerateArray().Take(10))
+                        result.Add(new LyricCandidate { Source = source, RemoteId = Num(e, "id").ToString("0", CultureInfo.InvariantCulture), Title = Str(e, "name"), Artist = Artists(e, "artists"), Album = e.TryGetProperty("album", out var al) ? Str(al, "name") : "", Duration = Num(e, "duration") / 1000 });
+            }
+            else if (source == "qq")
+            {
+                using var json = await Get("https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&p=1&n=10&w=" + query, token);
+                foreach (var e in json.RootElement.GetProperty("data").GetProperty("song").GetProperty("list").EnumerateArray().Take(10))
+                    result.Add(new LyricCandidate { Source = source, RemoteId = Str(e, "songmid"), Title = Str(e, "songname"), Artist = Artists(e, "singer"), Album = Str(e, "albumname"), Duration = Num(e, "interval") });
+            }
+            else
+            {
+                using var json = await Get("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword=" + query + (duration > 0 ? "&duration=" + Math.Round(duration * 1000).ToString(CultureInfo.InvariantCulture) : ""), token);
+                foreach (var e in json.RootElement.GetProperty("candidates").EnumerateArray().Take(8))
+                    result.Add(new LyricCandidate { Source = source, RemoteId = Str(e, "id"), AccessKey = Str(e, "accesskey"), Title = Str(e, "song"), Artist = Str(e, "singer"), Duration = Num(e, "duration") / 1000 });
+            }
+            return result;
+        }
+
+        public static async Task<LyricDoc> FetchAsync(LyricCandidate c, CancellationToken token)
+        {
+            var doc = c.Document;
+            if (doc == null && c.Source == "netease")
+            {
+                using var json = await Get("https://music.163.com/api/song/lyric?id=" + Esc(c.RemoteId) + "&lv=-1&tv=-1&rv=-1", token);
+                var e = json.RootElement;
+                doc = FromText(e.TryGetProperty("lrc", out var l) ? Str(l, "lyric") : "", c.Source, e.TryGetProperty("tlyric", out var t) ? Str(t, "lyric") : "");
+                doc.Instrumental = e.TryGetProperty("nolyric", out var no) && no.ValueKind == JsonValueKind.True;
+            }
+            if (doc == null && c.Source == "qq")
+            {
+                using var json = await Get("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1&songmid=" + Esc(c.RemoteId), token);
+                doc = FromText(Str(json.RootElement, "lyric"), c.Source, Str(json.RootElement, "trans"));
+            }
+            if (doc == null && c.Source == "kugou")
+            {
+                using var json = await Get("https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id=" + Esc(c.RemoteId) + "&accesskey=" + Esc(c.AccessKey), token);
+                doc = FromText(Encoding.UTF8.GetString(Convert.FromBase64String(Str(json.RootElement, "content"))), c.Source);
+            }
+            doc ??= new LyricDoc();
+            doc.Score = c.Score; doc.Duration = c.Duration; doc.Note = c.Title + " — " + c.Artist;
+            c.Document = doc;
+            return doc;
+        }
+    }
+}

@@ -1,0 +1,11 @@
+bin/
+obj/
+release/
+data/
+lyrics/
+.bundle/
+.cache/
+*.exe
+*.pdb
+*.log
+player-offsets.json

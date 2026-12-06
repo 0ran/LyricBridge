@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace LyricBridge
+{
+    internal sealed record AlbumTrack(int number, string title, string artist, double duration);
+    internal sealed record AlbumInfo(string title, string artist, string source, AlbumTrack[] tracks);
+
+    // Album catalog requests are independent of lyric matching. Publish only
+    // after album, artist and a track in the release match the playing session.
+    internal static class Albums
+    {
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 2_000_000 };
+        private static readonly Dictionary<string, AlbumInfo> Cache = new();
+        private static string Requested = "";
+        private static CancellationTokenSource Pending;
+        private static double RetryAt;
+        private static string Text(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? (v.GetString() ?? "")[..Math.Min(300, (v.GetString() ?? "").Length)] : "";
+        private static double Num(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var n) && double.IsFinite(n) ? n : 0;
+        private static string Artists(JsonElement e, string field) => e.TryGetProperty(field, out var a) && a.ValueKind == JsonValueKind.Array ? string.Join(" / ", a.EnumerateArray().Select(x => Text(x, "name"))) : "";
+        private static bool ArtistMatches(string a, string b)
+        {
+            a = LyricLoader.Norm(a); b = LyricLoader.Norm(b);
+            return a.Length > 0 && b.Length > 0 && (a == b || a.Contains(b) || b.Contains(a));
+        }
+        internal static bool Matches(AlbumInfo data, string title, string artist, string album) => data != null
+            && LyricLoader.Norm(data.title) == LyricLoader.Norm(album)
+            && ArtistMatches(data.artist, artist)
+            && data.tracks.Any(t => LyricLoader.Norm(t.title) == LyricLoader.Norm(title) && ArtistMatches(t.artist, artist));
+
+        public static void Tick(PlayState state)
+        {
+            string key, title, artist, album;
+            lock (state.Gate) { key = state.Key; title = state.Title; artist = state.Artist; album = state.Album; }
+            if (key != Requested) { Pending?.Cancel(); Pending?.Dispose(); Pending = null; Requested = key; RetryAt = 0; }
+            if (!LyricLoader.OnlineEnabled || title.Length == 0 || artist.Length == 0 || album.Length == 0 || PlayState.Now < RetryAt) return;
+            RetryAt = PlayState.Now + 600;
+            Pending = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            _ = Load(state, key, title, artist, album, Pending.Token);
+        }
+        private static async Task Load(PlayState state, string key, string title, string artist, string album, CancellationToken token)
+        {
+            try
+            {
+                var data = await Find(title, artist, album, token);
+                lock (state.Gate) if (!token.IsCancellationRequested && state.Key == key && LyricLoader.OnlineEnabled) state.AlbumInfo = data;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException)
+            { /* Unavailable catalog data must not interrupt playback or lyrics. */ }
+        }
+        private static async Task<JsonDocument> Get(string url, CancellationToken token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.UserAgent.ParseAdd("TidalRoom/2.0");
+            using var response = await Http.SendAsync(request, token); response.EnsureSuccessStatusCode();
+            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        }
+        public static async Task<AlbumInfo> Find(string title, string artist, string album, CancellationToken token)
+        {
+            string cacheKey = LyricLoader.Norm(artist) + "|" + LyricLoader.Norm(album);
+            lock (Cache) if (Cache.TryGetValue(cacheKey, out var saved) && Matches(saved, title, artist, album)) return saved;
+            foreach (string source in new[] { "netease", "itunes" })
+            {
+                try
+                {
+                    var data = source == "netease" ? await Netease(title, artist, album, token) : await ITunes(title, artist, album, token);
+                    if (!Matches(data, title, artist, album)) continue;
+                    lock (Cache) { if (Cache.Count >= 128) Cache.Clear(); Cache[cacheKey] = data; }
+                    return data;
+                }
+                catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is InvalidOperationException)
+                { token.ThrowIfCancellationRequested(); }
+            }
+            return null;
+        }
+        private static async Task<AlbumInfo> Netease(string title, string artist, string album, CancellationToken token)
+        {
+            using var search = await Get("https://music.163.com/api/search/get/web?type=10&limit=8&s=" + Uri.EscapeDataString(album + " " + artist), token);
+            if (!search.RootElement.TryGetProperty("result", out var result) || !result.TryGetProperty("albums", out var albums) || albums.ValueKind != JsonValueKind.Array) return null;
+            foreach (var candidate in albums.EnumerateArray().Take(8))
+            {
+                string name = Text(candidate, "name"), singer = Artists(candidate, "artists");
+                if (singer.Length == 0 && candidate.TryGetProperty("artist", out var ar)) singer = Text(ar, "name");
+                if (LyricLoader.Norm(name) != LyricLoader.Norm(album) || !ArtistMatches(singer, artist)) continue;
+                double id = Num(candidate, "id"); if (id <= 0) continue;
+                using var detail = await Get("https://music.163.com/api/album/" + id.ToString("0", System.Globalization.CultureInfo.InvariantCulture), token);
+                JsonElement songs;
+                if (!detail.RootElement.TryGetProperty("songs", out songs) && !(detail.RootElement.TryGetProperty("album", out var al) && al.TryGetProperty("songs", out songs))) continue;
+                if (songs.ValueKind != JsonValueKind.Array) continue;
+                var tracks = songs.EnumerateArray().Take(100).Select((s, i) => new AlbumTrack(i + 1, Text(s, "name"), Artists(s, "artists") is var a && a.Length > 0 ? a : Artists(s, "ar"), Math.Max(Num(s, "duration"), Num(s, "dt")) / 1000)).ToArray();
+                var data = new AlbumInfo(name, singer, "网易云音乐", tracks);
+                if (Matches(data, title, artist, album)) return data;
+            }
+            return null;
+        }
+        private static async Task<AlbumInfo> ITunes(string title, string artist, string album, CancellationToken token)
+        {
+            using var search = await Get("https://itunes.apple.com/search?entity=album&limit=8&term=" + Uri.EscapeDataString(album + " " + artist), token);
+            if (!search.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array) return null;
+            foreach (var candidate in results.EnumerateArray().Take(8))
+            {
+                string name = Text(candidate, "collectionName"), singer = Text(candidate, "artistName");
+                if (LyricLoader.Norm(name) != LyricLoader.Norm(album) || !ArtistMatches(singer, artist)) continue;
+                double id = Num(candidate, "collectionId"); if (id <= 0) continue;
+                using var detail = await Get("https://itunes.apple.com/lookup?entity=song&id=" + id.ToString("0", System.Globalization.CultureInfo.InvariantCulture), token);
+                if (!detail.RootElement.TryGetProperty("results", out var songs) || songs.ValueKind != JsonValueKind.Array) continue;
+                var tracks = songs.EnumerateArray().Where(s => Text(s, "wrapperType") == "track").Take(100)
+                    .Select(s => new AlbumTrack((int)Num(s, "trackNumber"), Text(s, "trackName"), Text(s, "artistName"), Num(s, "trackTimeMillis") / 1000)).ToArray();
+                var data = new AlbumInfo(name, singer, "Apple Music", tracks);
+                if (Matches(data, title, artist, album)) return data;
+            }
+            return null;
+        }
+    }
+}
