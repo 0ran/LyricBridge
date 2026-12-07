@@ -14,6 +14,17 @@
 <section class="listening" aria-label="歌词播放器">
 <div class="eyebrow" id="mode">跟随系统播放器</div><h2 id="title">让音乐，在这里展开</h2><div id="artist">播放一首歌，或从右侧搜索歌词</div>
 <button id="exit-preview" hidden>返回当前播放器</button>
+<details open id="diagnostics-panel">
+<summary>播放器 / 音源识别测试</summary>
+<p id="detected-player">播放器：等待服务数据</p>
+<p>实际音源平台：未知（当前实现未采集音源证据）</p>
+<p id="detected-lyrics">歌词检索来源：等待服务数据</p>
+<p class="small">这里跟随真实播放器，手动歌词预览不会改变诊断对象。请切换播放器或播放器内的音源后刷新采集。“输出会话活跃”表示应用正在使用音频设备；音量是采样瞬间的值，不能单凭它确认曲目或音源。</p>
+<div class="controls"><button id="diagnostics-refresh" disabled>采集当前识别数据</button><button id="diagnostics-download" disabled>导出本次 JSON</button></div>
+<p id="diagnostics-status" role="status">连接后可采集原始媒体会话和音频输出进程。</p>
+<pre id="diagnostics-summary">尚未采集</pre>
+<details><summary>原始采集数据（含全部媒体会话、输出进程、错误）</summary><pre id="diagnostics-raw">尚未采集</pre></details>
+</details>
 <div class="stage"><p id="previous"></p><p id="current">等待音乐</p><p id="next">支持系统媒体会话，也可独立搜索、预览和导入</p></div>
 <div class="transport"><button id="play" disabled aria-label="播放或暂停">播放</button><input id="position" type="range" min="0" max="1" step=".1" value="0" disabled aria-label="播放进度"><span id="time" class="time">— / —</span></div>
 <div class="controls"><button id="earlier">歌词提前 0.2 秒</button><button id="later">歌词延后 0.2 秒</button><button id="reset">偏移归零</button><button id="export" disabled>导出歌词</button></div>
@@ -21,11 +32,21 @@
 </section>
 <aside>
 <h2>连接与检索</h2>
-<div class="field"><label for="player">跟随的播放器</label><select id="player"><option value="">自动选择正在播放的应用</option></select></div>
-<p class="small">播放器接入：Spotify、Apple Music、foobar2000，以及其他提供 Windows 系统媒体会话的应用。请先播放歌曲，再选择播放器；播放控制与同步能力以当前播放器上报为准。</p>
+<div class="field">
+<label for="lyric-provider">歌词音源</label>
+<select id="lyric-provider">
+<option value="">全部音源（默认）</option>
+<option value="netease">网易云音乐</option>
+<option value="qq">QQ 音乐</option>
+<option value="lrclib">开放歌词库（LRCLIB）</option>
+</select>
+</div>
+<p class="small">无论你使用 SPlayer、澜音、HyPlayer 或其他播放器，都可在这里指定歌词来源。例如 SPlayer 播放，选择网易云音乐后，就只用当前歌曲信息去网易云查歌词；无需启动网易云客户端。找不到也不会换平台。播放器由后台自动识别，仅提供歌名、歌手及进度，不决定歌词来源。</p>
+
+<p id="lyric-policy" class="small" role="status">全部音源：自动搜索可用歌词平台。</p>
 <p class="small">foobar2000：同步歌词需要提供时间轴的 SMTC 组件；仅有曲目信息时可获取歌词并手动预览。没有媒体会话时，尝试读取窗口标题。</p>
 <label class="row"><input id="online" type="checkbox" checked> 在线检索 · 记住设置</label>
-<p class="small">歌词来源：LRCLIB、网易云、QQ 音乐、酷狗。这是歌词检索服务，不是播放器限制。在线时发送歌名、歌手与时长；成功结果保存在本机，断网仍可读取。</p>
+<p class="small">歌词搜索平台：开放歌词库（LRCLIB）、网易云音乐、QQ 音乐。这里表示歌词从哪里找到，不能用于判断歌曲的实际音源。在线时发送歌名、歌手与时长；成功结果保存在本机，断网仍可读取。</p>
 <button id="retry" disabled>重新匹配当前歌曲</button>
 <hr class="divider">
 <form id="search-form">
@@ -34,29 +55,53 @@
 <button id="search" class="primary" type="submit">搜索所有来源</button>
 </form>
 <div id="message" role="status" aria-live="polite"></div><div id="results"></div>
-<details><summary>本次来源状态</summary><pre id="trace">尚未查询</pre></details>
+<details><summary>各歌词平台的搜索结果</summary><p class="small">“相似歌曲”是搜到的可选版本；“符合自动匹配条件”只表示歌名、歌手和时长等信息相近。相似度 100% 也不保证版本或歌词时间轴完全一致，更不表示歌曲的实际音源平台。</p><pre id="trace">尚未查询</pre></details>
 <hr class="divider"><label for="import">导入 LRC / TXT（UTF-8 或 GB18030）</label><input id="import" type="file" accept=".lrc,.txt">
 <p class="small">有当前歌曲时保存并绑定该曲目；未连接播放器时在本页预览。没有系统时间轴的播放器，可搜索后手动播放歌词并调整进度。纯文本不伪造同步时间。</p>
 </aside>
 </main>
 <script>
-const $=id=>document.getElementById(id), names={lrclib:'LRCLIB',netease:'网易云',qq:'QQ 音乐',kugou:'酷狗',local:'本地歌词',none:'未匹配',searching:'正在检索','local-only':'仅本地',error:'获取失败'};
-let ws,frame=null,preview=null,previewPos=0,previewPlaying=false,previewAt=0,offset=0,lastKey=null,lyricSignature='',listIndex=-2,lastFrameAt=0,requestSerial=0,searchRequest='',searchContext=null,selectedRequest='',renderedSessions='';
+const $=id=>document.getElementById(id), names={spotify:'Spotify',apple:'苹果音乐（Apple Music）',lrclib:'开放歌词库（LRCLIB）',netease:'网易云音乐',qq:'QQ 音乐',kugou:'酷狗音乐',local:'本地歌词',none:'未匹配',searching:'正在检索','local-only':'仅本地',error:'获取失败'};
+function playerLabel(id,name){if(!id)return '未识别';return name&&name!==id?name:'其他播放器（名称未识别）'}
+const playbackNames={Playing:'播放中',Paused:'已暂停',Stopped:'已停止',Closed:'已关闭',Opened:'已打开',Changing:'正在切换',AudioSessionStateActive:'输出会话活跃',AudioSessionStateInactive:'输出会话未活跃',AudioSessionStateExpired:'输出会话已结束'};
+function readableTrace(trace){return (trace||[]).map(line=>{line=String(line).replace(/^(lrclib|netease|qq|kugou)(?=[：:\s])/,s=>names[s]);line=line.replace(/：\s*(\d+) 个候选$/,(_,n)=>Number(n)?`：找到 ${n} 首相似歌曲，可供选择歌词版本`:'：没有找到相似歌曲');line=line.replace(/：自动匹配 (\d+) 个；最佳候选「(.*?)」 \/ (.*?) \/ ([\d.]+) 秒 \/ 得分 ([\d.]+)/,(_,n,title,artist,seconds,score)=>`：${n} 首符合自动匹配条件\n最接近的版本：《${title}》\n歌手：${artist||'未提供'} · 时长：${seconds} 秒 · 相似度：${Math.round(Number(score)*100)}%`);return line}).join('\n\n')||'尚未搜索，或当前使用的是本地缓存歌词'}
+let ws,frame=null,preview=null,previewPos=0,previewPlaying=false,previewAt=0,offset=0,lastKey=null,lyricSignature='',listIndex=-2,lastFrameAt=0,requestSerial=0,searchRequest='',searchContext=null,selectedRequest='';
+let diagnostics=null,diagnosticsRequest='',diagnosticsTimer;
+function diagnosticRefresh(){if(ws?.readyState!==1)return;diagnosticsRequest=send('diagnostics');$('diagnostics-refresh').disabled=true;$('diagnostics-status').textContent='正在采集 Windows 媒体会话与音频输出进程…';clearTimeout(diagnosticsTimer);diagnosticsTimer=setTimeout(()=>{diagnosticsRequest='';$('diagnostics-refresh').disabled=ws?.readyState!==1;$('diagnostics-status').textContent='采集超时；请确认运行的是包含诊断功能的新版测试 EXE，再重试。'},20000)}
+function showDiagnostics(d){clearTimeout(diagnosticsTimer);diagnosticsRequest='';diagnostics=d;$('diagnostics-refresh').disabled=false;$('diagnostics-download').disabled=false;$('diagnostics-status').textContent=`采集时间：${new Date(d.capturedAt).toLocaleString()} · 此处为快照，切歌后请重新采集${d.trackChangedDuringCapture?' · 采集期间曲目已变化，请重采':''}${d.errors.length?' · 存在读取错误，请查看原始数据':''}`;
+const b=d.bridge,sessionName=id=>playerLabel(id,d.mediaSessions.find(s=>s.id===id)?.name||(id===b.player?b.playerName:''));$('diagnostics-summary').textContent=[`当前跟随的播放器：${playerLabel(b.player,b.playerName)}${b.player?`（${b.playing?'播放中':'暂停 / 停止'}）`:''}`,`系统当前播放器：${d.systemCurrentPlayer?sessionName(d.systemCurrentPlayer):'无'}`,`选择方式：${b.preferredPlayer?'手动指定 '+sessionName(b.preferredPlayer):'自动选择'}`,`歌曲：${b.title||'无'} / ${b.artist||'未知歌手'}`,`系统提供了 ${d.mediaSessions.length} 个播放器会话`,`实际音源平台：${d.musicSource.status==='unknown'?'未知':d.musicSource.provider}`,d.musicSource.reason,`歌词来自：${names[b.lyricSource]||b.lyricSource}（不能作为实际音源证据）`,'','系统识别到的播放器：',...d.mediaSessions.map(s=>`${playerLabel(s.id,s.name)} · ${playbackNames[s.playback?.status]||'状态读取失败'} · ${s.metadata?.Title||'未提供歌名'}${s.errors.length?' · 部分信息读取失败':''}`),'','使用音频设备的应用：',...d.audioOutputs.map(a=>`${a.name||'其他应用（名称未识别）'} · ${playbackNames[a.state]||'状态未知'} · 采样瞬间音量 ${(Number(a.peak)*100).toFixed(1)}%\n输出设备：${a.device}`),...(d.audioOutputs.length?[]:['未发现输出会话（也可能读取失败，请查看原始数据中的错误信息）'])].join('\n');$('diagnostics-raw').textContent=JSON.stringify(d,null,2)}
+$('diagnostics-refresh').onclick=diagnosticRefresh;
+$('diagnostics-download').onclick=()=>{if(!diagnostics)return;const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(diagnostics,null,2)],{type:'application/json'}));a.href=url;a.download='LyricBridge-diagnostics-'+new Date(diagnostics.capturedAt).toISOString().replaceAll(':','-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 const fmt=n=>Number.isFinite(n)?`${Math.floor(n/60)}:${Math.floor(n%60).toString().padStart(2,'0')}`:'—';
 function message(text,error=false){$('message').textContent=text;$('message').classList.toggle('error',error)}
 function send(cmd,extra={}){if(ws?.readyState!==1){message('歌词服务未连接，请运行「启动歌词桥.cmd」',true);return ''}const requestId=String(++requestSerial);ws.send(JSON.stringify({cmd,requestId,key:frame?.key,revision:frame?.revision,...extra}));return requestId}
-function connect(){ws=new WebSocket(`ws://${location.host}`);ws.onopen=()=>{$('connection').textContent='已连接本机歌词服务'};ws.onclose=()=>{$('connection').textContent='连接断开 · 正在重连';if(frame)frame={...frame,playing:false,capabilities:{}};searchRequest='';$('search').disabled=false;message('连接已断开，重连后可重试',true);setTimeout(connect,1800)};ws.onerror=()=>{};ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}
- if(d.type==='search-result'){if(d.requestId!==searchRequest)return;$('search').disabled=false;searchContext={key:d.key,revision:d.revision};$('trace').textContent=d.trace.join('\n');showCandidates(d.candidates);message(d.candidates.length?`找到 ${d.candidates.length} 个候选，请核对歌手和版本`:'没有候选，请调整关键词或导入歌词');return}
+function connect(){
+let lastFixedSource='';
+ws=new WebSocket(`ws://${location.host||'127.0.0.1:8765'}`);ws.onopen=()=>{$('connection').textContent='已连接本机歌词服务';$('diagnostics-refresh').disabled=false};ws.onclose=()=>{$('connection').textContent='连接断开 · 正在重连';clearTimeout(diagnosticsTimer);diagnosticsRequest='';$('diagnostics-refresh').disabled=true;$('detected-player').textContent='播放器：连接已断开，旧数据已失效';$('detected-lyrics').textContent='歌词检索来源：连接已断开';$('diagnostics-status').textContent='连接已断开，已有快照仅供回看；重连后请重新采集。';if(frame)frame={...frame,playing:false,capabilities:{}};searchRequest='';$('search').disabled=false;message('连接已断开，重连后可重试',true);setTimeout(connect,1800)};ws.onerror=()=>{};ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}
+ if(d.type==='diagnostics-result'){if(d.requestId===diagnosticsRequest)showDiagnostics(d);return}
+ if(d.type==='search-result'){if(d.requestId!==searchRequest)return;$('search').disabled=false;searchContext={key:d.key,revision:d.revision};$('trace').textContent=readableTrace(d.trace);showCandidates(d.candidates);message(d.candidates.length?`找到 ${d.candidates.length} 个可选歌词版本，请核对歌手和版本`:'没有找到相似歌曲，请调整关键词或导入歌词');return}
  if(d.type==='preview-result'){if(d.requestId!==selectedRequest)return;preview={...d.candidate,lyr:d.lyric,dur:d.candidate.duration||(d.lyric.lines?.at(-1)?.t||0)+10};previewPos=0;previewPlaying=false;offset=0;lyricSignature='';message('已打开手动预览，可播放、拖动进度或导出');render();window.scrollTo({top:0});return}
  if(d.type==='command-result'){if(d.requestId===searchRequest)$('search').disabled=false;message(d.ok?'已应用':d.message||'播放器未接受操作',!d.ok);return}
  if(typeof d.title!=='string')return;frame=d;lastFrameAt=performance.now();$('online').checked=d.online!==false;
- const sessions=JSON.stringify([d.sessions,d.preferredPlayer]);if(sessions!==renderedSessions){renderedSessions=sessions;const list=[{id:'',name:'自动选择正在播放的应用'},...(d.sessions||[]).map(s=>({id:s.id,name:(s.name||s.id)+(s.playing?' · 播放中':' · 暂停')}))];if(d.preferredPlayer&&!list.some(s=>s.id===d.preferredPlayer))list.push({id:d.preferredPlayer,name:'所选播放器未连接 · 请播放音乐或切回自动'});$('player').replaceChildren(...list.map(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;return o}));$('player').value=d.preferredPlayer||''}
+ $('detected-player').textContent=`播放器：${playerLabel(d.player,d.playerName)}${d.player?` · ${d.playing?'播放中':'暂停 / 停止'} · ${d.timelineKnown?'有时间轴':'无可靠时间轴'}`:''}`;$('detected-lyrics').textContent=`歌词检索来源：${names[d.lyr?.source]||d.lyr?.source||'未知'}（不是实际音源识别结果）`;
+
+ const provider=$('lyric-provider'), fixedSource=d.fixedLyricSource||'';
+ provider.value=fixedSource;
+ if(provider.selectedIndex<0){
+   provider.value='';
+   if(fixedSource!==lastFixedSource)send('source',{source:''});
+ }
+ lastFixedSource=fixedSource;
+ const source=provider.value;
+ $('lyric-policy').textContent=source?`固定歌词来源：${names[source]}。不要求对应客户端运行；找不到也不会换平台。`:'全部音源：自动搜索可用歌词平台。';
+ $('search').textContent=source?`只搜索${names[source]}`:'搜索所有来源';
  $('retry').disabled=!d.key;if(lastKey!==d.key){lastKey=d.key;$('query-title').value=d.title;$('query-artist').value=d.artist;$('query-duration').value=d.dur>0&&!d.durEstimated?d.dur:'';if(searchContext&&searchContext.key!==d.key)message('播放器已切歌，旧候选仍可预览；应用请重新搜索');}
- if(!preview&&!searchContext)$('trace').textContent=(d.lyr?.trace||[]).join('\n')||'本地缓存 / 等待检索';
+ if(!preview&&!searchContext)$('trace').textContent=readableTrace(d.lyr?.trace);
 }}
 function showCandidates(candidates){$('results').replaceChildren();for(const c of candidates){const box=document.createElement('div');box.className='candidate';const title=document.createElement('strong');title.textContent=c.title;const detail=document.createElement('p');detail.textContent=`${c.artist||'未知歌手'} · ${names[c.source]||c.source} · ${c.duration?fmt(c.duration):'时长未知'}${c.album?' · '+c.album:''}${c.score>=.84?' · 高匹配度':' · 请核对版本'}`;const row=document.createElement('div');row.className='row';const view=document.createElement('button');view.textContent='预览';view.onclick=()=>{selectedRequest=send('apply',{id:c.id,preview:true});message('正在读取歌词…')};const apply=document.createElement('button');apply.textContent='用于当前歌曲';apply.disabled=!searchContext?.key;apply.onclick=()=>{if(frame?.key!==searchContext.key||frame?.revision!==searchContext.revision){message('当前歌曲或歌词已变化，请重新搜索',true);return}selectedRequest=send('apply',{id:c.id,...searchContext});preview=null;message('正在读取并绑定…')};row.append(view,apply);box.append(title,detail,row);$('results').append(box)}}
-$('search-form').onsubmit=e=>{e.preventDefault();$('results').replaceChildren();searchRequest=send('search',{title:$('query-title').value.trim(),artist:$('query-artist').value.trim(),duration:Number($('query-duration').value)||0});if(searchRequest){$('search').disabled=true;message('正在并行检索四个来源…')}};
-$('player').onchange=()=>send('player',{player:$('player').value});$('online').onchange=()=>send('online',{enabled:$('online').checked});$('retry').onclick=()=>send('retry');$('exit-preview').onclick=()=>{preview=null;previewPlaying=false;lyricSignature=''};
+$('search-form').onsubmit=e=>{e.preventDefault();$('results').replaceChildren();searchRequest=send('search',{title:$('query-title').value.trim(),artist:$('query-artist').value.trim(),duration:Number($('query-duration').value)||0});if(searchRequest){$('search').disabled=true;message($('lyric-provider').value?'正在检索固定歌词来源…':'正在检索全部可用音源…')}};
+$('lyric-provider').onchange=()=>{preview=null;previewPlaying=false;searchRequest='';searchContext=null;selectedRequest='';$('results').replaceChildren();$('trace').textContent='歌词来源已变化，正在按所选平台重新匹配';$('search').disabled=false;send('source',{source:$('lyric-provider').value})};
+$('online').onchange=()=>send('online',{enabled:$('online').checked});$('retry').onclick=()=>send('retry');$('exit-preview').onclick=()=>{preview=null;previewPlaying=false;lyricSignature=''};
 function position(){if(preview)return Math.max(0,previewPos+(previewPlaying?(performance.now()-previewAt)/1000:0));return Math.max(0,(frame?.pos||0)+(frame?.playing&&frame.timelineKnown?(performance.now()-lastFrameAt)/1000*(frame.rate||1):0))}
 function seek(p){if(preview){previewPos=p;previewAt=performance.now()}else send('seek',{title:frame.title,artist:frame.artist,seconds:p})}
 $('play').onclick=()=>{if(preview){previewPos=position();previewAt=performance.now();previewPlaying=!previewPlaying}else send('toggle',{title:frame.title,artist:frame.artist})};$('position').oninput=()=>seek(Number($('position').value));

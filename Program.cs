@@ -119,7 +119,7 @@ namespace LyricBridge
             if (args.Contains("--test-server"))
             {
                 if (Port == 8765 || Argument("--data-dir").Length == 0) throw new ArgumentException("Test server requires isolated port and data directory");
-                LyricLoader.SetOnline(false);
+                LyricLoader.ApplySettings(state, online: false, source: "");
                 state.Reset("fixture|Test song", "test-fixture", "Test song", "Test artist", "Test album");
                 state.SetPlaying(false); state.SetDuration(180); state.TimelineKnown = true;
                 state.SetLyric(LyricLoader.FromText("[00:00]Test line\n[00:05]Second line", "local"));
@@ -129,7 +129,7 @@ namespace LyricBridge
 
             Console.WriteLine("潮汐歌词 2.0 · 跟随 Windows 系统媒体播放器");
             Console.WriteLine("  播放器：Spotify / Apple Music / foobar2000 等，功能取决于媒体会话能力");
-            Console.WriteLine("  歌词来源：LRCLIB / 网易云 / QQ 音乐 / 酷狗（不限制播放器品牌）");
+            Console.WriteLine("  歌词来源：网易云音乐 / QQ 音乐 / LRCLIB");
             Console.WriteLine($"  测试台: http://127.0.0.1:{Port}");
             Console.WriteLine();
 
@@ -193,20 +193,55 @@ namespace LyricBridge
         {
             var menu = new ContextMenuStrip();
 
-            var open = new ToolStripMenuItem("打开潮汐歌词");
+            var open = new ToolStripMenuItem("网页预览测试");
             open.Click += (s, e) => Program.OpenPage(port);
             menu.Items.Add(open);
             menu.Items.Add(new ToolStripSeparator());
 
-            var onlineLyrics = new ToolStripMenuItem("在线匹配歌词（四源检索）") { Checked = LyricLoader.OnlineEnabled };
-            onlineLyrics.Click += (s, e) =>
+            var lyricModes = new (string Label, string Source)[]
             {
-                bool enable = !LyricLoader.OnlineEnabled;
-                LyricLoader.SetOnline(enable);
-                onlineLyrics.Checked = enable;
-                LyricLoader.Retry(state);
+                ("自动检索（默认）", ""),
+                ("网易云音乐", "netease"),
+                ("QQ音乐", "qq"),
+                ("LRCLIB", "lrclib"),
+                ("仅本地歌词", null)
             };
-            menu.Items.Add(onlineLyrics);
+            var lyricItems = new List<ToolStripMenuItem>();
+            foreach (var (label, source) in lyricModes)
+            {
+                var item = new ToolStripMenuItem(label) { Tag = source };
+                item.Click += (s, e) =>
+                {
+                    try { LyricLoader.ApplySettings(state, online: source != null, source: source ?? ""); }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("无法保存歌词检索设置。\r\n" + ex.Message,
+                            "潮汐歌词", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                };
+                menu.Items.Add(item);
+                lyricItems.Add(item);
+            }
+            menu.Opening += (s, e) =>
+            {
+                lock (state.Gate)
+                {
+                    string selected = LyricLoader.OnlineEnabled ? LyricLoader.PreferredSource : null;
+                    foreach (var item in lyricItems) item.Checked = Equals(item.Tag, selected);
+                }
+            };
+
+            menu.Items.Add(new ToolStripSeparator());
+            var aboutSources = new ToolStripMenuItem("歌词来源说明…");
+            aboutSources.Click += (s, e) => MessageBox.Show(
+                "自动检索（默认）\r\n同时查询网易云音乐、QQ音乐和 LRCLIB，按歌名、歌手和时长匹配歌词。\r\n\r\n" +
+                "网易云音乐　只查询网易云音乐的歌词。\r\n" +
+                "QQ音乐　只查询 QQ 音乐的歌词。\r\n" +
+                "LRCLIB　只查询 LRCLIB 开放歌词库的歌词。\r\n\r\n" +
+                "Spotify\r\n潮汐歌词可以跟随 Spotify 的播放进度。Spotify 的公开接口未提供歌词正文，播放时可用上面的歌词来源匹配。\r\n\r\n" +
+                "Apple Music\r\n潮汐歌词可以跟随 Apple Music 的播放进度。Apple 的公开接口只提供「是否有歌词」的标记，未提供歌词正文或时间轴，播放时也可用上面的歌词来源匹配。",
+                "歌词来源说明", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            menu.Items.Add(aboutSources);
             var auto = new ToolStripMenuItem("开机自动启动") { CheckOnClick = true, Checked = AutoStart.Enabled };
             auto.Click += (s, e) => AutoStart.SetEnabled(auto.Checked);
             menu.Items.Add(auto);
@@ -229,7 +264,7 @@ namespace LyricBridge
                 ContextMenuStrip = menu
             };
             _icon.ShowBalloonTip(4000, "LyricBridge 已在后台运行",
-                "壁纸已经可以直接连上了。右键点击图标可设置开机自启或退出。", ToolTipIcon.None);
+                "右键点击图标可选择歌词来源或打开网页预览测试。", ToolTipIcon.None);
         }
 
         private static Icon LoadIcon()
@@ -633,9 +668,12 @@ namespace LyricBridge
                     revision = LyricRevision,
                     online = LyricLoader.OnlineEnabled,
                     preferredPlayer = Watcher.PreferredPlayer,
+                    playerOptions = Watcher.KnownPlayers.Select(id => new { id, name = Watcher.PlayerName(id) }).ToArray(),
+                    fixedLyricSource = LyricLoader.PreferredSource,
                     sessions = Watcher.Sessions,
                     timelineKnown = TimelineKnown,
                     player = Player,
+                    playerName = Watcher.PlayerName(Player),
                     title = Title,
                     artist = Artist,
                     album = Album,
@@ -1075,6 +1113,10 @@ namespace LyricBridge
                 if (await HandleLyricsCommand(client, d.RootElement)) return;
                 switch (cmd.GetString())
                 {
+                    case "diagnostics":
+                        string requestId = d.RootElement.TryGetProperty("requestId", out var request) ? request.GetString() : "";
+                        await SendAsync(client, JsonSerializer.Serialize(await MediaDiagnostics.CaptureAsync(_state, requestId, client.Cancel.Token)));
+                        break;
                     case "snapshot":
                         // Read-only: a newly loaded wallpaper must also receive paused media.
                         client.LastCover = BridgeMedia.Cover;

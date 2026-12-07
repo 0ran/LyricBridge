@@ -11,7 +11,6 @@
 出现任何修复和和优化 可自行提交给AI处理 我单纯是负责底层逻辑
 
 适配壁纸：
-
 壁纸名：麻匪 CD光盘磁带四合一 媒体识别 4-in-1 CD optical disc tape Media Player
 壁纸名链接：暂未发布 暂时留空
 
@@ -19,6 +18,18 @@
 - 澜音CeruMusic：https://github.com/timeshiftsauce/CeruMusic
 - SPlayer：https://github.com/imsyy/SPlayer
 - HyPlayer：https://github.com/HyPlayer/HyPlayer
+
+### 歌词来源说明
+
+- **自动检索（默认）**　同时查询网易云音乐、QQ音乐和 LRCLIB，根据歌名、歌手和时长尝试匹配歌词。
+- **网易云音乐**　只查询网易云音乐。
+- **QQ音乐**　只查询 QQ音乐。
+- **LRCLIB**　只查询 LRCLIB 开放歌词库。
+
+- **Spotify、Apple Music、汽水音乐、酷狗音乐**
+这四个平台目前都无法在潮汐歌词里直接取词。Spotify 和 Apple Music 的公开接口不提供歌词正文，汽水音乐和酷狗音乐当前未接入为歌词来源。
+
+用这些播放器听歌时，只要潮汐歌词能识别当前曲目，就可以选「自动检索」尝试匹配。歌曲未被识别时，可以打开「网页预览测试」，手动输入歌名和歌手搜索。
 
 ## 内容
 
@@ -46,7 +57,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RestartRunn
 
 打包后双击 `歌词桥网页预览.cmd`，可启动托盘程序并打开本机歌词网页。
 
-运行 `LyricBridge.exe`（或 `release/LyricBridge.exe`）后常驻托盘，右键图标显示菜单。选择“打开潮汐歌词”访问控制页，默认地址为 `http://127.0.0.1:8765`，WebSocket 为 `ws://127.0.0.1:8765`。在线歌词检索需要联网；播放器功能取决于其媒体会话支持。默认不修改开机启动项。
+运行 `LyricBridge.exe`（或 `release/LyricBridge.exe`）后，右键托盘图标可选择歌词来源。自动检索查询网易云音乐、QQ音乐和 LRCLIB。选择单个平台时只查该平台，选择“仅本地歌词”时关闭在线检索。点击“歌词来源说明…”可查看 Spotify 和 Apple Music 的歌词接口限制。
+
+选择“网页预览测试”访问控制页，默认地址为 `http://127.0.0.1:8765`，WebSocket 为 `ws://127.0.0.1:8765`。播放器功能取决于其媒体会话支持。“开机自动启动”可在托盘菜单中开启。
 
 程序会在 exe 旁的 `data/` 写入日志、配置和歌词缓存，请放在可写目录中。单实例按端口识别；运行其他位置的旧版本时应先退出它，再测试本目录的 exe。
 

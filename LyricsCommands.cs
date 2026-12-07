@@ -11,7 +11,7 @@ namespace LyricBridge
         private async Task<bool> HandleLyricsCommand(Client client, JsonElement data)
         {
             string cmd = data.GetProperty("cmd").GetString();
-            if (!new[] { "search", "apply", "import", "retry", "online", "player" }.Contains(cmd)) return false;
+            if (!new[] { "search", "apply", "import", "retry", "online", "player", "source" }.Contains(cmd)) return false;
             string requestId = data.TryGetProperty("requestId", out var request) ? request.GetString() : "";
             string Text(string name) => data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : "";
             bool Current() => Text("key") == _state.Key && data.TryGetProperty("revision", out var rev) && rev.TryGetInt64(out var n) && n == _state.LyricRevision;
@@ -21,11 +21,16 @@ namespace LyricBridge
                 budget.CancelAfter(TimeSpan.FromSeconds(18));
                 if (cmd == "search")
                 {
-                    if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException("请先开启在线检索");
-                    string key; long revision;
-                    lock (_state.Gate) { key = _state.Key; revision = _state.LyricRevision; }
+                    string key, preferred; long revision;
+                    lock (_state.Gate)
+                    {
+                        if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException("请先开启在线检索");
+                        key = _state.Key; revision = _state.LyricRevision;
+                        preferred = LyricLoader.PreferredSource;
+                    }
                     double duration = data.TryGetProperty("duration", out var d) && d.TryGetDouble(out var seconds) && double.IsFinite(seconds) ? Math.Clamp(seconds, 0, 86400) : 0;
-                    var (candidates, trace) = await LyricLoader.SearchAsync(Text("title"), Text("artist"), duration, budget.Token);
+                    var (candidates, trace) = await LyricLoader.SearchAsync(Text("title"), Text("artist"), duration, budget.Token, fixedSource: preferred);
+                    if (!LyricLoader.OnlineEnabled || preferred != LyricLoader.PreferredSource) throw new InvalidOperationException("歌词检索设置已变化，请重新搜索");
                     client.Candidates = candidates.ToDictionary(c => c.Id);
                     client.SearchKey = key; client.SearchRevision = revision;
                     await SendAsync(client, JsonSerializer.Serialize(new { type = "search-result", requestId, key, revision, candidates = candidates.Select(c => c.Summary), trace }));
@@ -33,20 +38,28 @@ namespace LyricBridge
                 }
                 if (cmd == "online")
                 {
-                    LyricLoader.SetOnline(data.GetProperty("enabled").GetBoolean());
-                    LyricLoader.Retry(_state);
+                    LyricLoader.ApplySettings(_state, online: data.GetProperty("enabled").GetBoolean());
+                }
+                else if (cmd == "source")
+                {
+                    string source = Text("source");
+                    if (!LyricLoader.IsSupportedSource(source)) throw new InvalidOperationException("不支持的歌词来源");
+                    LyricLoader.ApplySettings(_state, source: source);
+                    client.Candidates.Clear();
                 }
                 else if (cmd == "player")
                 {
                     string id = Text("player");
-                    if (id.Length > 0 && !Watcher.PlayerIds.Contains(id)) throw new InvalidOperationException("播放器已退出，请重新选择");
-                    Watcher.PreferredPlayer = id;
-                    lock (_state.Gate) { _state.Reset("", "", "", "", ""); _state.SetPlaying(false); BridgeMedia.Detach(); }
+                    if (id.Length > 0 && (!Watcher.CanSelectPlayer(id) || !Watcher.PlayerIds.Contains(id) && !Watcher.KnownPlayers.Contains(id))) throw new InvalidOperationException("无法识别所选播放器");
+                    lock (_state.Gate) { Watcher.PreferredPlayer = id; _state.Reset("", "", "", "", ""); _state.SetPlaying(false); BridgeMedia.Detach(); }
                 }
                 else if (cmd == "apply")
                 {
                     if (!client.Candidates.TryGetValue(Text("id"), out var candidate)) throw new InvalidOperationException("候选已失效，请重新搜索");
+                    if (!LyricLoader.AllowsSource(candidate.Source, LyricLoader.PreferredSource)) throw new InvalidOperationException("当前已固定歌词来源，请重新搜索所选平台");
+                    string selectedSource = LyricLoader.PreferredSource;
                     var doc = await LyricLoader.FetchAsync(candidate, budget.Token);
+                    if (!LyricLoader.OnlineEnabled || selectedSource != LyricLoader.PreferredSource) throw new InvalidOperationException("歌词检索设置已变化，请重新搜索");
                     if (!doc.Ok) throw new InvalidOperationException("该来源没有可用歌词，请选择其他候选");
                     if (data.TryGetProperty("preview", out var preview) && preview.ValueKind == JsonValueKind.True)
                     {

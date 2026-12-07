@@ -30,17 +30,44 @@ namespace LyricBridge
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { IncludeFields = true };
         private static readonly string SettingsFile = Path.Combine(Program.DataDir, "lyrics-settings.json");
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 2_000_000 };
-        internal static volatile bool OnlineEnabled = ReadOnline();
+        private static readonly (bool Online, string Source) InitialSettings = ReadSettings();
+        internal static volatile bool OnlineEnabled = InitialSettings.Online;
+        internal static volatile string PreferredSource = InitialSettings.Source;
+        internal static bool IsSupportedSource(string source) => source is "" or "netease" or "qq" or "lrclib";
+        internal static string SourceName(string source) => source switch {
+            "spotify" => "Spotify", "apple" => "苹果音乐（Apple Music）", "qq" => "QQ 音乐", "netease" => "网易云音乐", "kugou" => "酷狗音乐", "lrclib" => "开放歌词库（LRCLIB）", _ => "所选歌词来源" };
+        internal static string UnavailableSource(string source) => source is "spotify" or "apple"
+            ? SourceName(source) + "的原生歌词接口尚未接入；播放进度与歌词接口是两项独立能力，不会改用其他平台。可手动导入歌词。" : "";
+        internal static bool AllowsSource(string source, string fixedSource) => fixedSource.Length == 0 || source == fixedSource;
 
-        private static bool ReadOnline()
+        private static (bool Online, string Source) ReadSettings()
         {
-            try { return JsonDocument.Parse(File.ReadAllText(SettingsFile)).RootElement.GetProperty("online").GetBoolean(); }
-            catch { return true; }
+            try
+            {
+                using var settings = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+                var root = settings.RootElement;
+                bool online = !root.TryGetProperty("online", out var enabled) || enabled.ValueKind != JsonValueKind.False;
+                string source = root.TryGetProperty("source", out var provider) && provider.ValueKind == JsonValueKind.String
+                    ? provider.GetString() : "";
+                return (online, IsSupportedSource(source) ? source : "");
+            }
+            catch { return (true, ""); }
         }
-        public static void SetOnline(bool enabled)
+        internal static void ApplySettings(PlayState state, bool? online = null, string source = null)
         {
-            OnlineEnabled = enabled;
-            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new { online = enabled }));
+            lock (state.Gate)
+            {
+                bool enabled = online ?? OnlineEnabled;
+                string preferred = source ?? PreferredSource;
+                if (enabled == OnlineEnabled && preferred == PreferredSource) return;
+
+                string tempFile = SettingsFile + ".tmp";
+                File.WriteAllText(tempFile, JsonSerializer.Serialize(new { online = enabled, source = preferred }));
+                File.Move(tempFile, SettingsFile, overwrite: true);
+                OnlineEnabled = enabled;
+                PreferredSource = preferred;
+                Retry(state);
+            }
         }
         public static string Norm(string value) => Regex.Replace((value ?? "").Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{Nd}]", "");
         private static string Version(string value) => string.Join("|", Regex.Matches(value ?? "", @"(?i)\b(?:live|concert|remix|instrumental|acoustic|clean|explicit|radio\s+edit|DJ)\b|演唱会|演唱會|伴奏|现场|翻唱|加速|慢速").Select(m => Regex.Replace(m.Value.ToLowerInvariant(), @"\s+", " ")).Distinct().OrderBy(x => x));
@@ -96,15 +123,20 @@ namespace LyricBridge
             }
             catch (Exception ex) { Console.WriteLine("[缓存] " + ex.Message); }
         }
-        private static LyricDoc Local(string title, string artist, string album, double duration)
+        private static LyricDoc Local(string title, string artist, string album, double duration, string fixedSource)
         {
             try
             {
                 var doc = JsonSerializer.Deserialize<LyricDoc>(File.ReadAllText(CachePath(title, artist, album)), Json);
-                if (doc?.Ok == true && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8))
-                { doc.Note = "本地缓存 · " + doc.Note; return doc; }
+                if (doc?.Ok == true && AllowsSource(doc.Source, fixedSource) && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8))
+                {
+                    if (!doc.Note.StartsWith("本地缓存 · ", StringComparison.Ordinal)) doc.Note = "本地缓存 · " + doc.Note;
+                    if (fixedSource.Length > 0) doc.Trace = new List<string> { "本次读取" + SourceName(fixedSource) + "的本地缓存歌词，未请求其他平台。" };
+                    return doc;
+                }
             }
             catch { }
+            if (fixedSource.Length > 0) return null;
             // Only exact filenames: fuzzy local matches used to override better online versions.
             var dirs = new List<string> { Path.Combine(Program.DataDir, "lyrics"), Path.Combine(AppContext.BaseDirectory, "lyrics") };
             foreach (var folder in new[] { Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData })
@@ -155,7 +187,7 @@ namespace LyricBridge
 
         public static async Task LoadAsync(PlayState state, string key, string title, string artist, string album, double duration)
         {
-            CancellationTokenSource cancel; long revision;
+            CancellationTokenSource cancel; long revision; string fixedSource;
             lock (state.Gate)
             {
                 if (state.Key != key || state.LyricBusy) return;
@@ -163,11 +195,12 @@ namespace LyricBridge
                 state.LyricCancel?.Cancel();
                 cancel = state.LyricCancel = new CancellationTokenSource(TimeSpan.FromSeconds(22));
                 revision = ++state.LyricRevision;
+                fixedSource = PreferredSource;
                 state.Lyr = new LyricDoc { Source = "searching", Note = "正在检索歌词" };
             }
             try
             {
-                var doc = await ResolveAsync(title, artist, album, duration, cancel.Token);
+                var doc = await ResolveAsync(title, artist, album, duration, cancel.Token, fixedSource);
                 lock (state.Gate)
                     if (state.Key == key && state.LyricRevision == revision && !cancel.IsCancellationRequested)
                     { state.SetLyric(doc); Save(title, artist, album, doc); }
@@ -190,12 +223,15 @@ namespace LyricBridge
             }
         }
         public static Task<LyricDoc> ResolveForTest(string title, string artist, double duration) => ResolveAsync(title, artist, "", duration, CancellationToken.None);
-        private static async Task<LyricDoc> ResolveAsync(string title, string artist, string album, double duration, CancellationToken token)
+        internal static async Task<LyricDoc> ResolveAsync(string title, string artist, string album, double duration, CancellationToken token, string fixedSource = "")
         {
-            var local = Local(title, artist, album, duration);
+            string unavailable = UnavailableSource(fixedSource);
+            if (unavailable.Length > 0) return new LyricDoc { Source = "none", Note = unavailable };
+            if (fixedSource == "unsupported") return new LyricDoc { Source = "none", Note = "所选播放器尚无可用的固定歌词接口，或不能确定内部音源；不会搜索其他平台。可手动导入歌词。" };
+            var local = Local(title, artist, album, duration, fixedSource);
             if (local != null) return local;
             if (!OnlineEnabled) return new LyricDoc { Source = "local-only", Note = "在线查询已关闭，可导入本地歌词" };
-            var (candidates, trace) = await SearchAsync(title, artist, duration, token, album);
+            var (candidates, trace) = await SearchAsync(title, artist, duration, token, album, fixedSource);
             LyricDoc plain = null;
             foreach (var candidate in candidates.Where(c => c.Score >= .84).GroupBy(c => c.Source).SelectMany(g => g.Take(2)).OrderByDescending(c => c.Score))
             {
@@ -212,7 +248,8 @@ namespace LyricBridge
                 catch (Exception ex) { trace.Add(candidate.Source + " 歌词读取失败: " + ex.Message); }
             }
             return plain ?? new LyricDoc { Source = "none", Trace = trace,
-                Note = candidates.Count > 0 ? "没有可靠的自动匹配，请搜索后核对版本并选择" : "未检索到歌词；可重试、修改关键词或导入" };
+                Note = fixedSource.Length > 0 ? SourceName(fixedSource) + "未找到可用的匹配歌词，不会改用其他平台；可重试、搜索或导入。"
+                    : candidates.Count > 0 ? "没有可靠的自动匹配，请搜索后核对版本并选择" : "未检索到歌词；可重试、修改关键词或导入" };
         }
 
         private static string Str(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
@@ -230,12 +267,15 @@ namespace LyricBridge
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
         }
 
-        public static async Task<(List<LyricCandidate> Candidates, List<string> Trace)> SearchAsync(string title, string artist, double duration, CancellationToken token, string album = "")
+        public static async Task<(List<LyricCandidate> Candidates, List<string> Trace)> SearchAsync(string title, string artist, double duration, CancellationToken token, string album = "", string fixedSource = "")
         {
+            string unavailable = UnavailableSource(fixedSource);
+            if (unavailable.Length > 0) throw new InvalidOperationException(unavailable);
+            if (fixedSource == "unsupported") throw new InvalidOperationException("所选播放器尚无可用的固定歌词接口，或不能确定内部音源；不会搜索其他平台。可手动导入歌词。");
             if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || artist.Length > 300) throw new ArgumentException("歌名必填，最多 300 字");
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
             budget.CancelAfter(TimeSpan.FromSeconds(12));
-            var tasks = new[] { "lrclib", "netease", "qq", "kugou" }.Select(async source =>
+            var tasks = new[] { "lrclib", "netease", "qq" }.Where(source => AllowsSource(source, fixedSource)).Select(async source =>
             {
                 try
                 {
@@ -254,7 +294,7 @@ namespace LyricBridge
                 if (LiveAlbum(c.Album) != LiveAlbum(album) && c.Album.Length > 0 && !LiveAlbum(title)) c.Score = 0;
             }
             var trace = results.Select(r => r.Trace).ToList();
-            foreach (var source in new[] { "lrclib", "netease", "qq", "kugou" })
+            foreach (var source in new[] { "lrclib", "netease", "qq" })
             {
                 var best = all.Where(c => c.Source == source).OrderByDescending(c => c.Score).FirstOrDefault();
                 if (best != null) trace.Add(source + "：自动匹配 " + all.Count(c => c.Source == source && c.Score >= .84)

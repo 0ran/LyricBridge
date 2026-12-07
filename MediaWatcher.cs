@@ -12,20 +12,34 @@ namespace LyricBridge
         internal static volatile string PreferredPlayer = "";
         internal static object[] Sessions = Array.Empty<object>();
         internal static string[] PlayerIds = Array.Empty<string>();
+        internal static readonly string[] KnownPlayers = { "cloudmusic.exe", "QQMusic.exe", "Spotify.exe", "AppleMusic.exe" };
+        internal static bool CanSelectPlayer(string id) => !new[] { "kugou", "cerumusic", "ceru-music", "hyplayer", "splayer", "foobar2000", "potplayer" }
+            .Any(name => (id ?? "").Contains(name, StringComparison.OrdinalIgnoreCase));
+        internal static bool MatchesPlayer(string actual, string preferred) => actual == preferred
+            || KnownPlayers.Contains(preferred) && PlayerName(actual) == PlayerName(preferred);
 
         internal static string PlayerName(string id)
         {
-            if (id.Contains("spotify", StringComparison.OrdinalIgnoreCase)) return "Spotify";
-            if (id.Contains("AppleMusic", StringComparison.OrdinalIgnoreCase)) return "Apple Music";
-            if (id.Contains("foobar2000", StringComparison.OrdinalIgnoreCase)) return "foobar2000";
-            if (id.Contains("cerumusic", StringComparison.OrdinalIgnoreCase) || id.Contains("ceru-music", StringComparison.OrdinalIgnoreCase)) return "Ceru Music（澜音）";
+            id ??= "";
+            if (id.Contains("cloudmusic", StringComparison.OrdinalIgnoreCase)) return "网易云音乐";
+            if (id.Contains("qqmusic", StringComparison.OrdinalIgnoreCase)) return "QQ 音乐";
+            if (id.Contains("kugou", StringComparison.OrdinalIgnoreCase)) return "酷狗音乐";
+            if (id.Contains("kuwo", StringComparison.OrdinalIgnoreCase)) return "酷我音乐";
+            if (id.Contains("qishui", StringComparison.OrdinalIgnoreCase) || id.Contains("soda", StringComparison.OrdinalIgnoreCase)) return "汽水音乐";
+            if (id.Contains("spotify", StringComparison.OrdinalIgnoreCase)) return "Spotify（音乐播放器）";
+            if (id.Contains("AppleMusic", StringComparison.OrdinalIgnoreCase)) return "苹果音乐（Apple Music）";
+            if (id.Contains("foobar2000", StringComparison.OrdinalIgnoreCase)) return "foobar2000（音乐播放器）";
+            if (id.Contains("potplayer", StringComparison.OrdinalIgnoreCase)) return "PotPlayer（影音播放器）";
+            if (id.Contains("cerumusic", StringComparison.OrdinalIgnoreCase) || id.Contains("ceru-music", StringComparison.OrdinalIgnoreCase)) return "澜音（Ceru Music）";
+            if (id.Contains("hyplayer", StringComparison.OrdinalIgnoreCase)) return "HyPlayer（第三方音乐播放器）";
+            if (id.Contains("splayer", StringComparison.OrdinalIgnoreCase)) return "SPlayer（第三方音乐播放器）";
             return id;
         }
 
         internal static void NormalizeMetadata(string player, ref string title, ref string artist, ref string album)
         {
             // Apple Music for Windows puts "artist — album" in Artist and leaves AlbumTitle empty.
-            if (PlayerName(player) == "Apple Music" && album.Length == 0)
+            if (player.Contains("AppleMusic", StringComparison.OrdinalIgnoreCase) && album.Length == 0)
             {
                 const string separator = " — ";
                 int split = artist.IndexOf(separator, StringComparison.Ordinal);
@@ -115,19 +129,19 @@ namespace LyricBridge
                         }
                         string preferred = PreferredPlayer;
                         var chosen = preferred.Length > 0
-                            ? sessions.FirstOrDefault(s => s.SourceAppUserModelId == preferred)
+                            ? sessions.FirstOrDefault(s => MatchesPlayer(s.SourceAppUserModelId, preferred))
                             : (current != null && Playing(current) ? current : sessions.FirstOrDefault(Playing) ?? current ?? sessions.FirstOrDefault());
-                        string foobarTitle = sessions.Any(s => PlayerName(s.SourceAppUserModelId) == "foobar2000") ? null : FoobarBridge.ReadTitle();
+                        string foobarTitle = sessions.Any(s => s.SourceAppUserModelId.Contains("foobar2000", StringComparison.OrdinalIgnoreCase)) ? null : FoobarBridge.ReadTitle();
                         if (foobarTitle != null) nextRefresh = PlayState.Now + 1;
                         bool foobarPlaying = foobarTitle != null && FoobarBridge.IsPlaying();
                         var available = sessions.GroupBy(s => s.SourceAppUserModelId).Select(g => new {
-                            id = g.Key, name = PlayerName(g.Key), playing = g.Any(Playing), transport = "smtc"
+                            id = g.Key, name = PlayerName(g.Key), playing = g.Any(Playing), transport = "smtc", selectable = CanSelectPlayer(g.Key)
                         }).ToList();
-                        if (foobarTitle != null) available.Add(new { id = FoobarBridge.PlayerId, name = "foobar2000 · 窗口标题（无时间轴）", playing = foobarPlaying, transport = "window" });
+                        if (foobarTitle != null) available.Add(new { id = FoobarBridge.PlayerId, name = "foobar2000（音乐播放器）· 窗口标题（无时间轴）", playing = foobarPlaying, transport = "window", selectable = false });
                         PlayerIds = available.Select(s => s.id).ToArray();
                         Sessions = available.Cast<object>().ToArray();
                         bool foobar = FoobarBridge.Update(state, foobarTitle, foobarPlaying,
-                            preferred == FoobarBridge.PlayerId, preferred.Length > 0 && preferred != FoobarBridge.PlayerId || chosen != null && Playing(chosen));
+                            MatchesPlayer(FoobarBridge.PlayerId, preferred), preferred.Length > 0 && !MatchesPlayer(FoobarBridge.PlayerId, preferred) || chosen != null && Playing(chosen));
                         if (foobar) { BridgeMedia.Detach(); state.Mode = "estimated"; state.TimelineKnown = false; }
                         else if (chosen == null)
                         {

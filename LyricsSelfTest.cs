@@ -13,8 +13,49 @@ namespace LyricBridge
         {
             int checks = 0;
             void Check(bool ok, string name) { if (!ok) throw new Exception("FAIL: " + name); checks++; }
-            Check(Watcher.PlayerName("com.cerumusic.app") == "Ceru Music（澜音）"
-                && Watcher.PlayerName("ceru-music.exe") == "Ceru Music（澜音）", "Ceru Music native and browser session names");
+            Check(Watcher.MatchesPlayer("Tencent.QQMusic", "QQMusic.exe")
+                && Watcher.MatchesPlayer("AppleInc.AppleMusicWin_test!App", "AppleMusic.exe")
+                && !Watcher.MatchesPlayer("cloudmusic.exe", "QQMusic.exe"), "static player choices match Windows session identities");
+            Check(new[] { "kugou", "com.imsyy.splayer", "HyPlayer.HyPlayer!App", "com.cerumusic.app", "foobar2000.exe", "PotPlayerMini64.exe" }
+                .All(id => !Watcher.CanSelectPlayer(id)) && Watcher.CanSelectPlayer("Tencent.QQMusic"), "excluded applications never reappear as manual player options");
+            string policyTitle = "source-policy-" + Guid.NewGuid().ToString("N");
+            bool wasOnline = LyricLoader.OnlineEnabled;
+            try
+            {
+                LyricLoader.OnlineEnabled = false;
+                var wrongCache = LyricLoader.FromText("[00:01]wrong platform", "netease"); wrongCache.Manual = true;
+                LyricLoader.Save(policyTitle, "test", "", wrongCache);
+                var rejected = LyricLoader.ResolveAsync(policyTitle, "test", "", 0, CancellationToken.None, "qq").GetAwaiter().GetResult();
+                Check(!rejected.Ok, "manual QQ rejects even manually selected NetEase cache");
+                var rightCache = LyricLoader.FromText("[00:01]QQ cache", "qq");
+                LyricLoader.Save(policyTitle, "test", "", rightCache);
+                var accepted = LyricLoader.ResolveAsync(policyTitle, "test", "", 0, CancellationToken.None, "qq").GetAwaiter().GetResult();
+                Check(accepted.Ok && accepted.Source == "qq", "manual QQ accepts QQ cache offline");
+                Check(accepted.Trace.Count == 1 && accepted.Trace[0].Contains("未请求其他平台"), "fixed cache shows current cache evidence, not historical cross-platform searches");
+                foreach (var source in new[] { "spotify", "apple" })
+                {
+                    var pending = LyricLoader.ResolveAsync(policyTitle, "test", "", 0, CancellationToken.None, source).GetAwaiter().GetResult();
+                    Check(!pending.Ok && pending.Note.Contains("尚未接入") && pending.Note.Contains("不会改用其他平台"), source + " unsupported lyrics never use another provider cache");
+                    bool refused = false;
+                    try { LyricLoader.SearchAsync("test", "test", 0, CancellationToken.None, fixedSource: source).GetAwaiter().GetResult(); }
+                    catch (InvalidOperationException ex) { refused = ex.Message.Contains("尚未接入"); }
+                    Check(refused, source + " native lyric searches fail explicitly without provider fallback");
+                }
+                var unsupported = LyricLoader.ResolveAsync(policyTitle, "test", "", 0, CancellationToken.None, "unsupported").GetAwaiter().GetResult();
+                Check(!unsupported.Ok && unsupported.Note.Contains("不会搜索其他平台"), "unsupported fixed player does not use another provider cache");
+                Check(!LyricLoader.AllowsSource("lrclib", "qq") && LyricLoader.AllowsSource("qq", "qq")
+                    && LyricLoader.AllowsSource("lrclib", ""), "fixed search provider filter");
+            }
+            finally { LyricLoader.OnlineEnabled = wasOnline; LyricLoader.ClearCache(policyTitle, "test", ""); }
+            Check(Watcher.PlayerName("com.cerumusic.app") == "澜音（Ceru Music）"
+                && Watcher.PlayerName("ceru-music.exe") == "澜音（Ceru Music）", "Ceru Music native and browser session names");
+            foreach (var sample in new[] {
+                ("cloudmusic.exe", "网易云音乐"), ("Tencent.QQMusic", "QQ 音乐"),
+                ("SpotifyAB.SpotifyMusic_test!Spotify", "Spotify（音乐播放器）"),
+                ("foobar2000.exe", "foobar2000（音乐播放器）"), ("PotPlayerMini64.exe", "PotPlayer（影音播放器）"),
+                ("AppleInc.AppleMusicWin_test!App", "苹果音乐（Apple Music）"),
+                ("HyPlayer.HyPlayer_test!App", "HyPlayer（第三方音乐播放器）"), ("splayer.exe", "SPlayer（第三方音乐播放器）") })
+                Check(Watcher.PlayerName(sample.Item1) == sample.Item2, "player display name: " + sample.Item1);
             string mediaTitle = "Mehr", mediaArtist = "Kira — Mehr", mediaAlbum = "";
             Watcher.NormalizeMetadata("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", ref mediaTitle, ref mediaArtist, ref mediaAlbum);
             Check(mediaTitle == "Mehr" && mediaArtist == "Kira" && mediaAlbum == "Mehr", "Apple Music combined artist and album from real local playback");
