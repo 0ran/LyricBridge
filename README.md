@@ -51,9 +51,9 @@
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RestartRunning
 ```
 
-生成 `release/LyricBridge.exe`，Windows x64 自包含版本，使用者无需另外安装 .NET。如果该位置的程序正在运行，`build.cmd` 会先停止它，构建成功后重新启动；构建失败时查看窗口中的错误。
+生成 `release/LyricBridge.exe`，Windows x64 自包含单文件版本。打包程序会先通过内置离线自检，再替换旧版本；仅当目标程序正在运行且自检通过后才会停止并重启它。失败时保留现有 EXE。
 
-若希望 exe 直接放在本目录根目录，双击 `一键打包到根目录.cmd`。它会生成单文件 `LyricBridge.exe`，并清理临时发布目录。
+若希望 exe 直接放在本目录根目录，双击 `一键打包到根目录.cmd`。它会验证后更新单文件 `LyricBridge.exe`，并清理临时发布目录。
 
 打包后双击 `歌词桥网页预览.cmd`，可启动托盘程序并打开本机歌词网页。
 

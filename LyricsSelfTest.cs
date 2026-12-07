@@ -16,6 +16,10 @@ namespace LyricBridge
             Check(Watcher.MatchesPlayer("Tencent.QQMusic", "QQMusic.exe")
                 && Watcher.MatchesPlayer("AppleInc.AppleMusicWin_test!App", "AppleMusic.exe")
                 && !Watcher.MatchesPlayer("cloudmusic.exe", "QQMusic.exe"), "static player choices match Windows session identities");
+            Check(WsServer.TryResolveStaticPath("/index.html", out _) && WsServer.TryResolveStaticPath("/nested/app.css", out _)
+                && !WsServer.TryResolveStaticPath("/%2e%2e/data/lyrics-settings.json", out _)
+                && !WsServer.TryResolveStaticPath("/%2e%2e%5cdata%5clyrics-settings.json", out _)
+                && !WsServer.TryResolveStaticPath("/C:%5cWindows%5cwin.ini", out _), "embedded-page asset paths cannot escape their root");
             Check(new[] { "kugou", "com.imsyy.splayer", "HyPlayer.HyPlayer!App", "com.cerumusic.app", "foobar2000.exe", "PotPlayerMini64.exe" }
                 .All(id => !Watcher.CanSelectPlayer(id)) && Watcher.CanSelectPlayer("Tencent.QQMusic"), "excluded applications never reappear as manual player options");
             string policyTitle = "source-policy-" + Guid.NewGuid().ToString("N");
@@ -88,6 +92,40 @@ namespace LyricBridge
             Check(LyricLoader.LiveAlbum("超时代演唱会") && !LyricLoader.LiveAlbum("Studio album"), "album identifies live versions");
             Check(LyricLoader.Score("Song", "Artist", "Song", "Artist", 204, 200) > .84, "small duration discrepancy accepted");
             Check(LyricLoader.Score("Song", "Artist", "Song", "Artist", 230, 200) == 0, "large duration discrepancy rejected");
+            var splayer = new LyricCandidate { Title = "春风醉", Artist = "七朵家族 / 曲酷", Album = "春风醉", Duration = 219.73 };
+            Check(LyricLoader.AllowsShortPlayback("com.imsyy.splayer") && !LyricLoader.AllowsShortPlayback("cloudmusic.exe"), "short playback compatibility is scoped to SPlayer");
+            Check(LyricLoader.Score(splayer, "春风醉", "七朵家族/曲酷", "春风醉", 73.096) == 0, "observed SPlayer duration reproduces strict rejection");
+            Check(LyricLoader.Score(splayer, "春风醉", "七朵家族/曲酷", "春风醉", 73.096, true) >= .84, "SPlayer excerpt matches exact title, full artist credit and album");
+            Check(LyricLoader.Score(splayer, "春风醉", "七朵家族/曲酷", "", 73.096, true) == 0
+                && LyricLoader.Score(splayer, "春风醉", "七朵家族/曲酷", "Other album", 73.096, true) == 0, "missing or different albums cannot bypass duration");
+            Check(LyricLoader.Score(splayer, "春风醉", "七朵家族", "春风醉", 73.096, true) == 0
+                && LyricLoader.Score(splayer, "春风醉", "", "春风醉", 73.096, true) == 0, "partial or missing artists cannot bypass duration");
+            Check(LyricLoader.Score(splayer, "春风醉 (Live)", "七朵家族/曲酷", "春风醉", 73.096, true) == 0
+                && LyricLoader.Score(splayer, "春风醉", "七朵家族/曲酷", "春风醉", 300, true) == 0, "version mismatch and longer playback remain rejected");
+            string excerptTitle = "excerpt-cache-" + Guid.NewGuid().ToString("N");
+            bool excerptOnline = LyricLoader.OnlineEnabled;
+            string excerptSource = LyricLoader.PreferredSource;
+            try
+            {
+                var excerpt = LyricLoader.FromText("[00:01]Excerpt", "netease"); excerpt.Duration = 219.73;
+                LyricLoader.Save(excerptTitle, "七朵家族/曲酷", "春风醉", excerpt);
+                LyricLoader.OnlineEnabled = false;
+                var cachedExcerpt = LyricLoader.ResolveAsync(excerptTitle, "七朵家族/曲酷", "春风醉", 73.096, CancellationToken.None, "netease", true).GetAwaiter().GetResult();
+                Check(cachedExcerpt.Ok && cachedExcerpt.Lines[0].T == 1 && cachedExcerpt.Trace.Any(x => x.Contains("73.1 秒")), "SPlayer reuses exact full-length cache with original timestamps and diagnostic");
+                Check(!LyricLoader.ResolveAsync(excerptTitle, "七朵家族/曲酷", "春风醉", 73.096, CancellationToken.None, "netease").GetAwaiter().GetResult().Ok, "other players still reject full-length cache for a short recording");
+                Check(!LyricLoader.ResolveAsync(excerptTitle, "七朵家族/曲酷", "春风醉", 73.096, CancellationToken.None, "qq", true).GetAwaiter().GetResult().Ok, "SPlayer short playback never bypasses fixed lyric source");
+                foreach (var source in new[] { "", "netease" })
+                {
+                    LyricLoader.PreferredSource = source;
+                    var excerptState = new PlayState();
+                    excerptState.Reset("excerpt", "com.imsyy.splayer", excerptTitle, "七朵家族/曲酷", "春风醉");
+                    excerptState.SetDuration(73.096);
+                    LyricLoader.LoadAsync(excerptState, excerptState.Key, excerptState.Title, excerptState.Artist, excerptState.Album, excerptState.Dur).GetAwaiter().GetResult();
+                    Check(excerptState.Lyr.Ok && excerptState.Lyr.Source == "netease" && excerptState.Dur == 73.096 && !excerptState.LyricBusy,
+                        "SPlayer load path preserves playback duration for " + (source.Length == 0 ? "automatic" : source) + " source");
+                }
+            }
+            finally { LyricLoader.OnlineEnabled = excerptOnline; LyricLoader.PreferredSource = excerptSource; LyricLoader.ClearCache(excerptTitle, "七朵家族/曲酷", "春风醉"); }
             const string reportedTitle = "Gimme More (Album Version) (PO Clean Edit)";
             const string providerTitle = "Gimme More (PO Clean Edit|Album Version)";
             Check(LyricLoader.Score(providerTitle, "Britney Spears", reportedTitle, "Britney Spears", 248, 248) >= .99,
@@ -142,7 +180,8 @@ namespace LyricBridge
         public static async Task Probe(string title, string artist, double duration)
         {
             using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(50));
-            var (candidates, trace) = await LyricLoader.SearchAsync(title, artist, duration, cancel.Token);
+            string album = Program.Argument("--album"), sourceFilter = Program.Argument("--source"), player = Program.Argument("--player");
+            var (candidates, trace) = await LyricLoader.SearchAsync(title, artist, duration, cancel.Token, album, sourceFilter, LyricLoader.AllowsShortPlayback(player));
             var results = await Task.WhenAll(new[] { "lrclib", "netease", "qq", "kugou" }.Select(async source =>
             {
                 var c = candidates.FirstOrDefault(x => x.Source == source);
@@ -154,7 +193,7 @@ namespace LyricBridge
                 }
                 catch (Exception ex) { return new { source, candidates = 0, title = (string)null, artist = (string)null, duration = (double?)null, score = (double?)null, synced = (bool?)null, lines = (int?)null, plain = (int?)null, error = ex.Message }; }
             }));
-            var report = JsonSerializer.Serialize(new { title, artist, duration, trace, results }, new JsonSerializerOptions { WriteIndented = true });
+            var report = JsonSerializer.Serialize(new { title, artist, album, duration, player, sourceFilter, trace, results }, new JsonSerializerOptions { WriteIndented = true });
             Console.WriteLine(report);
             if (Program.Argument("--report").Length > 0) File.WriteAllText(Program.Argument("--report"), report);
         }

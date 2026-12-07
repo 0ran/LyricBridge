@@ -33,9 +33,7 @@ namespace LyricBridge
         private static readonly int Port = int.TryParse(Argument("--port"), out var port) && port > 1024 && port < 65536 ? port : 8765;
         internal static string Argument(string name) { var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : ""; }
 
-        /* 运行期数据（run.log / player-offsets.json / 歌词缓存）不放 exe 同目录。
-           发布给壁纸用户时 exe 就躺在项目根，往那儿写文件会把创意工坊的上传
-           目录搞脏，缓存攒大了还会被一起打进包里 —— 统一丢到 %LOCALAPPDATA%。 */
+        // Keep writable settings, caches and logs beside the portable executable, outside the wallpaper package.
         internal static readonly string DataDir = ResolveDataDir();
 
         private static string ResolveDataDir()
@@ -1059,11 +1057,8 @@ namespace LyricBridge
                 if (q >= 0) path = path.Substring(0, q);
                 if (path == "/" || path.Length == 0) path = "/index.html";
 
-                string root = Path.Combine(AppContext.BaseDirectory, "wwwroot");
-                string full = Path.GetFullPath(Path.Combine(root, path.TrimStart('/')));
-
                 byte[] body = null;
-                if (full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && File.Exists(full))
+                if (TryResolveStaticPath(path, out string full) && File.Exists(full))
                 {
                     body = File.ReadAllBytes(full);
                 }
@@ -1102,6 +1097,15 @@ namespace LyricBridge
                 await ns.WriteAsync(body);
             }
             catch { }
+        }
+
+        internal static bool TryResolveStaticPath(string path, out string full)
+        {
+            string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "wwwroot"));
+            full = "";
+            try { full = Path.GetFullPath(Path.Combine(root, Uri.UnescapeDataString((path ?? "").TrimStart('/')).Replace('/', Path.DirectorySeparatorChar))); }
+            catch { return false; }
+            return full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task HandleCommandAsync(Client client, string json)

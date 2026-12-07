@@ -87,7 +87,16 @@ namespace LyricBridge
             return Norm(title) + (labels.Count == 0 ? "" : "|" + string.Join("|", labels.Distinct().OrderBy(x => x, StringComparer.Ordinal)));
         }
         internal static bool LiveAlbum(string value) => Regex.IsMatch(value ?? "", @"(?i)\blive\b|concert|演唱会|演唱會|现场");
-        public static double Score(string candidateTitle, string candidateArtist, string title, string artist, double candidateDuration, double duration)
+        internal static bool AllowsShortPlayback(string player) => (player ?? "").Contains("splayer", StringComparison.OrdinalIgnoreCase);
+        private static bool ShortPlayback(double candidateDuration, double duration) => duration > 0 && candidateDuration > duration + Math.Max(8, duration * .04);
+        internal static double Score(LyricCandidate candidate, string title, string artist, string album, double duration, bool allowShortPlayback = false)
+        {
+            bool sameAlbum = Norm(album).Length > 0 && Norm(candidate.Album) == Norm(album);
+            double score = Score(candidate.Title, candidate.Artist, title, artist, candidate.Duration, duration, allowShortPlayback && sameAlbum);
+            if (LiveAlbum(candidate.Album) != LiveAlbum(album) && candidate.Album.Length > 0 && !LiveAlbum(title)) return 0;
+            return score;
+        }
+        public static double Score(string candidateTitle, string candidateArtist, string title, string artist, double candidateDuration, double duration, bool allowShortPlayback = false)
         {
             string a = Norm(candidateTitle), b = Norm(title), ca = Norm(candidateArtist), ar = Norm(artist);
             if (a.Length == 0 || b.Length == 0 || Version(candidateTitle) != Version(title)) return 0;
@@ -101,8 +110,13 @@ namespace LyricBridge
             if (duration > 0 && candidateDuration > 0)
             {
                 double delta = Math.Abs(candidateDuration - duration);
-                if (delta > Math.Max(8, duration * .04)) return 0;
-                durationScore = Math.Max(0, 1 - delta / 12);
+                if (delta > Math.Max(8, duration * .04))
+                {
+                    // SPlayer may report the playable excerpt length instead of the catalogue duration.
+                    // Only exact title, full artist credit and album identities may relax this check.
+                    if (!allowShortPlayback || !ShortPlayback(candidateDuration, duration) || titleScore != 1 || ca != ar || ar.Length == 0) return 0;
+                }
+                else durationScore = Math.Max(0, 1 - delta / 12);
             }
             return .65 * titleScore + .25 * artistScore + .1 * durationScore;
         }
@@ -123,12 +137,13 @@ namespace LyricBridge
             }
             catch (Exception ex) { Console.WriteLine("[缓存] " + ex.Message); }
         }
-        private static LyricDoc Local(string title, string artist, string album, double duration, string fixedSource)
+        private static LyricDoc Local(string title, string artist, string album, double duration, string fixedSource, bool allowShortPlayback)
         {
             try
             {
                 var doc = JsonSerializer.Deserialize<LyricDoc>(File.ReadAllText(CachePath(title, artist, album)), Json);
-                if (doc?.Ok == true && AllowsSource(doc.Source, fixedSource) && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8))
+                if (doc?.Ok == true && AllowsSource(doc.Source, fixedSource) && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8
+                    || allowShortPlayback && Norm(artist).Length > 0 && Norm(album).Length > 0 && ShortPlayback(doc.Duration, duration)))
                 {
                     if (!doc.Note.StartsWith("本地缓存 · ", StringComparison.Ordinal)) doc.Note = "本地缓存 · " + doc.Note;
                     if (fixedSource.Length > 0) doc.Trace = new List<string> { "本次读取" + SourceName(fixedSource) + "的本地缓存歌词，未请求其他平台。" };
@@ -187,7 +202,7 @@ namespace LyricBridge
 
         public static async Task LoadAsync(PlayState state, string key, string title, string artist, string album, double duration)
         {
-            CancellationTokenSource cancel; long revision; string fixedSource;
+            CancellationTokenSource cancel; long revision; string fixedSource; bool allowShortPlayback;
             lock (state.Gate)
             {
                 if (state.Key != key || state.LyricBusy) return;
@@ -196,11 +211,12 @@ namespace LyricBridge
                 cancel = state.LyricCancel = new CancellationTokenSource(TimeSpan.FromSeconds(22));
                 revision = ++state.LyricRevision;
                 fixedSource = PreferredSource;
+                allowShortPlayback = AllowsShortPlayback(state.Player);
                 state.Lyr = new LyricDoc { Source = "searching", Note = "正在检索歌词" };
             }
             try
             {
-                var doc = await ResolveAsync(title, artist, album, duration, cancel.Token, fixedSource);
+                var doc = await ResolveAsync(title, artist, album, duration, cancel.Token, fixedSource, allowShortPlayback);
                 lock (state.Gate)
                     if (state.Key == key && state.LyricRevision == revision && !cancel.IsCancellationRequested)
                     { state.SetLyric(doc); Save(title, artist, album, doc); }
@@ -223,15 +239,24 @@ namespace LyricBridge
             }
         }
         public static Task<LyricDoc> ResolveForTest(string title, string artist, double duration) => ResolveAsync(title, artist, "", duration, CancellationToken.None);
-        internal static async Task<LyricDoc> ResolveAsync(string title, string artist, string album, double duration, CancellationToken token, string fixedSource = "")
+        internal static async Task<LyricDoc> ResolveAsync(string title, string artist, string album, double duration, CancellationToken token, string fixedSource = "", bool allowShortPlayback = false)
         {
             string unavailable = UnavailableSource(fixedSource);
             if (unavailable.Length > 0) return new LyricDoc { Source = "none", Note = unavailable };
             if (fixedSource == "unsupported") return new LyricDoc { Source = "none", Note = "所选播放器尚无可用的固定歌词接口，或不能确定内部音源；不会搜索其他平台。可手动导入歌词。" };
-            var local = Local(title, artist, album, duration, fixedSource);
-            if (local != null) return local;
+            void ExplainShortPlayback(LyricDoc doc)
+            {
+                if (allowShortPlayback && ShortPlayback(doc.Duration, duration))
+                {
+                    string note = "播放器上报 " + duration.ToString("0.#", CultureInfo.InvariantCulture) + " 秒，歌词版本 " + doc.Duration.ToString("0.#", CultureInfo.InvariantCulture)
+                        + " 秒；歌名、完整歌手署名及专辑一致，按短片段匹配；保留原始歌词时间戳，进度仍跟随播放器。";
+                    if (!doc.Trace.Contains(note)) doc.Trace.Add(note);
+                }
+            }
+            var local = Local(title, artist, album, duration, fixedSource, allowShortPlayback);
+            if (local != null) { ExplainShortPlayback(local); return local; }
             if (!OnlineEnabled) return new LyricDoc { Source = "local-only", Note = "在线查询已关闭，可导入本地歌词" };
-            var (candidates, trace) = await SearchAsync(title, artist, duration, token, album, fixedSource);
+            var (candidates, trace) = await SearchAsync(title, artist, duration, token, album, fixedSource, allowShortPlayback);
             LyricDoc plain = null;
             foreach (var candidate in candidates.Where(c => c.Score >= .84).GroupBy(c => c.Source).SelectMany(g => g.Take(2)).OrderByDescending(c => c.Score))
             {
@@ -241,13 +266,14 @@ namespace LyricBridge
                     var doc = await FetchAsync(candidate, token);
                     if (!doc.Ok) continue;
                     doc.Trace = trace;
-                    if (doc.Synced || doc.Instrumental) return doc;
+                    if (doc.Synced || doc.Instrumental) { ExplainShortPlayback(doc); return doc; }
                     plain ??= doc;
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
                 catch (Exception ex) { trace.Add(candidate.Source + " 歌词读取失败: " + ex.Message); }
             }
-            return plain ?? new LyricDoc { Source = "none", Trace = trace,
+            if (plain != null) { ExplainShortPlayback(plain); return plain; }
+            return new LyricDoc { Source = "none", Trace = trace,
                 Note = fixedSource.Length > 0 ? SourceName(fixedSource) + "未找到可用的匹配歌词，不会改用其他平台；可重试、搜索或导入。"
                     : candidates.Count > 0 ? "没有可靠的自动匹配，请搜索后核对版本并选择" : "未检索到歌词；可重试、修改关键词或导入" };
         }
@@ -267,7 +293,7 @@ namespace LyricBridge
             return JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
         }
 
-        public static async Task<(List<LyricCandidate> Candidates, List<string> Trace)> SearchAsync(string title, string artist, double duration, CancellationToken token, string album = "", string fixedSource = "")
+        public static async Task<(List<LyricCandidate> Candidates, List<string> Trace)> SearchAsync(string title, string artist, double duration, CancellationToken token, string album = "", string fixedSource = "", bool allowShortPlayback = false)
         {
             string unavailable = UnavailableSource(fixedSource);
             if (unavailable.Length > 0) throw new InvalidOperationException(unavailable);
@@ -289,9 +315,7 @@ namespace LyricBridge
             var all = results.SelectMany(r => r.Items).ToList();
             foreach (var c in all)
             {
-                c.Score = Score(c.Title, c.Artist, title, artist, c.Duration, duration);
-                // Some providers omit "Live" from the title but expose it in the album.
-                if (LiveAlbum(c.Album) != LiveAlbum(album) && c.Album.Length > 0 && !LiveAlbum(title)) c.Score = 0;
+                c.Score = Score(c, title, artist, album, duration, allowShortPlayback);
             }
             var trace = results.Select(r => r.Trace).ToList();
             foreach (var source in new[] { "lrclib", "netease", "qq" })
@@ -321,7 +345,9 @@ namespace LyricBridge
             }
             else if (source == "netease")
             {
-                using var json = await Get("https://music.163.com/api/search/get/web?s=" + query + "&type=1&limit=10", token);
+                using var json = await Get("https://music.163.com/api/search/get?s=" + query + "&type=1&limit=10", token);
+                if (json.RootElement.TryGetProperty("code", out var code) && code.GetInt32() != 200)
+                    throw new InvalidOperationException("网易云搜索接口返回错误 " + code.GetInt32());
                 if (json.RootElement.TryGetProperty("result", out var r) && r.TryGetProperty("songs", out var songs))
                     foreach (var e in songs.EnumerateArray().Take(10))
                         result.Add(new LyricCandidate { Source = source, RemoteId = Num(e, "id").ToString("0", CultureInfo.InvariantCulture), Title = Str(e, "name"), Artist = Artists(e, "artists"), Album = e.TryGetProperty("album", out var al) ? Str(al, "name") : "", Duration = Num(e, "duration") / 1000 });

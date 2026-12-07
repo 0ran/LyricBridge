@@ -21,15 +21,19 @@ namespace LyricBridge
                 budget.CancelAfter(TimeSpan.FromSeconds(18));
                 if (cmd == "search")
                 {
-                    string key, preferred; long revision;
+                    string key, preferred, album; long revision; bool allowShortPlayback;
                     lock (_state.Gate)
                     {
                         if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException("请先开启在线检索");
                         key = _state.Key; revision = _state.LyricRevision;
                         preferred = LyricLoader.PreferredSource;
+                        bool currentTrack = LyricLoader.Norm(Text("title")) == LyricLoader.Norm(_state.Title)
+                            && LyricLoader.Norm(Text("artist")) == LyricLoader.Norm(_state.Artist);
+                        album = currentTrack ? _state.Album : "";
+                        allowShortPlayback = currentTrack && LyricLoader.AllowsShortPlayback(_state.Player);
                     }
                     double duration = data.TryGetProperty("duration", out var d) && d.TryGetDouble(out var seconds) && double.IsFinite(seconds) ? Math.Clamp(seconds, 0, 86400) : 0;
-                    var (candidates, trace) = await LyricLoader.SearchAsync(Text("title"), Text("artist"), duration, budget.Token, fixedSource: preferred);
+                    var (candidates, trace) = await LyricLoader.SearchAsync(Text("title"), Text("artist"), duration, budget.Token, album, preferred, allowShortPlayback);
                     if (!LyricLoader.OnlineEnabled || preferred != LyricLoader.PreferredSource) throw new InvalidOperationException("歌词检索设置已变化，请重新搜索");
                     client.Candidates = candidates.ToDictionary(c => c.Id);
                     client.SearchKey = key; client.SearchRevision = revision;
