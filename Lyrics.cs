@@ -92,6 +92,8 @@ namespace LyricBridge
         internal static double Score(LyricCandidate candidate, string title, string artist, string album, double duration, bool allowShortPlayback = false)
         {
             bool sameAlbum = Norm(album).Length > 0 && Norm(candidate.Album) == Norm(album);
+            if (Norm(album).Length > 0 && Norm(candidate.Album).Length > 0 && !sameAlbum) return 0;
+            if (Norm(artist).Length == 0 && (!sameAlbum || duration <= 0 || candidate.Duration <= 0)) return 0;
             double score = Score(candidate.Title, candidate.Artist, title, artist, candidate.Duration, duration, allowShortPlayback && sameAlbum);
             if (LiveAlbum(candidate.Album) != LiveAlbum(album) && candidate.Album.Length > 0 && !LiveAlbum(title)) return 0;
             return score;
@@ -124,12 +126,21 @@ namespace LyricBridge
         private static string CachePath(string title, string artist, string album) => Path.Combine(Program.DataDir, "cache",
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Norm(title) + "|" + Norm(artist) + "|" + Norm(album)))) + ".json");
         public static void ClearCache(string title, string artist, string album) => File.Delete(CachePath(title, artist, album));
+        internal static void ClearAutomaticCache(string title, string artist, string album)
+        {
+            var path = CachePath(title, artist, album);
+            if (!File.Exists(path)) return;
+            var cached = JsonSerializer.Deserialize<LyricDoc>(File.ReadAllText(path), Json);
+            if (cached?.Manual == true) throw new InvalidOperationException("当前歌曲已手动绑定歌词。可搜索后重新绑定，或导入其他歌词。");
+            File.Delete(path);
+        }
         public static void Save(string title, string artist, string album, LyricDoc doc)
         {
             if (!doc.Ok) return;
             try
             {
                 string target = CachePath(title, artist, album);
+                doc.MatchVersion = 1;
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllText(temp, JsonSerializer.Serialize(doc, Json));
@@ -142,7 +153,7 @@ namespace LyricBridge
             try
             {
                 var doc = JsonSerializer.Deserialize<LyricDoc>(File.ReadAllText(CachePath(title, artist, album)), Json);
-                if (doc?.Ok == true && AllowsSource(doc.Source, fixedSource) && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8
+                if (doc?.Ok == true && (doc.Manual || doc.Source == "local" || doc.MatchVersion == 1) && AllowsSource(doc.Source, fixedSource) && (doc.Manual || duration <= 0 || doc.Duration <= 0 || Math.Abs(duration - doc.Duration) <= 8
                     || allowShortPlayback && Norm(artist).Length > 0 && Norm(album).Length > 0 && ShortPlayback(doc.Duration, duration)))
                 {
                     if (!doc.Note.StartsWith("本地缓存 · ", StringComparison.Ordinal)) doc.Note = "本地缓存 · " + doc.Note;
@@ -298,14 +309,14 @@ namespace LyricBridge
             string unavailable = UnavailableSource(fixedSource);
             if (unavailable.Length > 0) throw new InvalidOperationException(unavailable);
             if (fixedSource == "unsupported") throw new InvalidOperationException("所选播放器尚无可用的固定歌词接口，或不能确定内部音源；不会搜索其他平台。可手动导入歌词。");
-            if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || artist.Length > 300) throw new ArgumentException("歌名必填，最多 300 字");
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || artist.Length > 300 || album.Length > 300) throw new ArgumentException("歌曲信息最多 300 字，歌名必填");
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
             budget.CancelAfter(TimeSpan.FromSeconds(12));
             var tasks = new[] { "lrclib", "netease", "qq" }.Where(source => AllowsSource(source, fixedSource)).Select(async source =>
             {
                 try
                 {
-                    var result = await SearchSource(source, title, artist, duration, budget.Token);
+                    var result = await SearchSource(source, title, artist, album, duration, budget.Token);
                     return (Items: result, Trace: source + "：" + result.Count + " 个候选");
                 }
                 catch (Exception ex) { return (Items: new List<LyricCandidate>(), Trace: source + "：" + (ex is OperationCanceledException ? "超时或取消" : ex.Message)); }
@@ -328,13 +339,13 @@ namespace LyricBridge
             return (all.OrderByDescending(c => c.Score).Take(40).ToList(), trace);
         }
 
-        private static async Task<List<LyricCandidate>> SearchSource(string source, string title, string artist, double duration, CancellationToken token)
+        private static async Task<List<LyricCandidate>> SearchSource(string source, string title, string artist, string album, double duration, CancellationToken token)
         {
             var result = new List<LyricCandidate>();
-            string query = Esc((title + " " + artist).Trim());
+            string query = Esc(string.Join(" ", new[] { title, artist, album }.Where(x => !string.IsNullOrWhiteSpace(x))));
             if (source == "lrclib")
             {
-                using var json = await Get("https://lrclib.net/api/search?track_name=" + Esc(title) + (artist.Length > 0 ? "&artist_name=" + Esc(artist) : ""), token);
+                using var json = await Get("https://lrclib.net/api/search?track_name=" + Esc(title) + (artist.Length > 0 ? "&artist_name=" + Esc(artist) : "") + (album.Length > 0 ? "&album_name=" + Esc(album) : ""), token);
                 foreach (var e in json.RootElement.EnumerateArray().Take(12))
                 {
                     var doc = FromText(Str(e, "syncedLyrics"), source);

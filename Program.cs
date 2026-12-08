@@ -159,7 +159,7 @@ namespace LyricBridge
 
         internal static void OpenPage(int port)
         {
-            try { Process.Start(new ProcessStartInfo($"http://127.0.0.1:{port}") { UseShellExecute = true }); }
+            try { Process.Start(new ProcessStartInfo($"http://127.0.0.1:{port}/") { UseShellExecute = true }); }
             catch { }
         }
 
@@ -232,7 +232,7 @@ namespace LyricBridge
             menu.Items.Add(new ToolStripSeparator());
             var aboutSources = new ToolStripMenuItem("歌词来源说明…");
             aboutSources.Click += (s, e) => MessageBox.Show(
-                "自动检索（默认）\r\n同时查询网易云音乐、QQ音乐和 LRCLIB，按歌名、歌手和时长匹配歌词。\r\n\r\n" +
+                "自动检索（默认）\r\n同时查询网易云音乐、QQ音乐和 LRCLIB，按歌名、歌手、专辑和时长匹配歌词。\r\n\r\n" +
                 "网易云音乐　只查询网易云音乐的歌词。\r\n" +
                 "QQ音乐　只查询 QQ 音乐的歌词。\r\n" +
                 "LRCLIB　只查询 LRCLIB 开放歌词库的歌词。\r\n\r\n" +
@@ -343,6 +343,7 @@ namespace LyricBridge
         public List<LyricLine> Lines = new List<LyricLine>();
         public string Plain = "";
         public bool Synced = true, Instrumental, Manual;
+        public int MatchVersion;
         public double Duration;
         public bool Ok => Lines.Count > 0 || !string.IsNullOrWhiteSpace(Plain) || Instrumental;
     }
@@ -678,7 +679,7 @@ namespace LyricBridge
                     albumInfo = AlbumInfo,
                     artistInfo = ArtistInfo,
                     cover = includeCover ? BridgeMedia.Cover : null,
-                    capabilities = new { play = BridgeMedia.CanPlay, seek = BridgeMedia.CanSeek },
+                    capabilities = new { play = BridgeMedia.CanPlay, seek = BridgeMedia.CanSeek, previous = BridgeMedia.CanPrevious, next = BridgeMedia.CanNext },
                     dur = Math.Round(Dur, 2),
                     durEstimated = DurEstimated,
                     pos = Math.Round(pos, 3),
@@ -983,6 +984,10 @@ namespace LyricBridge
             {
                 var ns = tcp.GetStream();
                 string head = await ReadHeadersAsync(ns).WaitAsync(TimeSpan.FromSeconds(5));
+                if (!head.StartsWith("GET /", StringComparison.Ordinal) || !BridgeRequests.AllowsRequest(head, _port))
+                {
+                    await RejectAsync(ns); return;
+                }
 
                 // 不是 WebSocket 升级请求 → 当作静态页面请求处理，
                 // 这样直接开 http://127.0.0.1:8765 就能看测试台。
@@ -993,24 +998,17 @@ namespace LyricBridge
                     return;
                 }
 
-                // Accept the local wallpaper and local debug page, not remote web origins.
-                var originMatch = Regex.Match(head, @"(?:^|\r\n)Origin:\s*([^\r\n]+)", RegexOptions.IgnoreCase);
-                if (originMatch.Success)
-                {
-                    string origin = originMatch.Groups[1].Value.Trim();
-                    bool localOrigin = origin == "null" || origin.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
-                        || (Uri.TryCreate(origin, UriKind.Absolute, out var originUri) && originUri.IsLoopback);
-                    if (!localOrigin) { tcp.Close(); return; }
-                }
                 var m = Regex.Match(head, @"Sec-WebSocket-Key:\s*(\S+)", RegexOptions.IgnoreCase);
                 if (!m.Success) { tcp.Close(); return; }
 
                 string accept = Convert.ToBase64String(
                     SHA1.HashData(Encoding.UTF8.GetBytes(m.Groups[1].Value + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
 
+                bool useProtocol = BridgeRequests.Header(head, "Sec-WebSocket-Protocol").Split(',', StringSplitOptions.TrimEntries).Contains("tidal-lyrics");
                 string resp = "HTTP/1.1 101 Switching Protocols\r\n" +
                               "Upgrade: websocket\r\n" +
                               "Connection: Upgrade\r\n" +
+                              (useProtocol ? "Sec-WebSocket-Protocol: tidal-lyrics\r\n" : "") +
                               $"Sec-WebSocket-Accept: {accept}\r\n\r\n";
                 var rb = Encoding.UTF8.GetBytes(resp);
                 await ns.WriteAsync(rb, 0, rb.Length);
@@ -1045,6 +1043,8 @@ namespace LyricBridge
                 try { tcp.Close(); } catch { }
             }
         }
+
+        private static Task RejectAsync(NetworkStream ns) => ns.WriteAsync(Encoding.UTF8.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")).AsTask();
 
         private static async Task ServeStaticAsync(NetworkStream ns, string head)
         {
@@ -1091,6 +1091,8 @@ namespace LyricBridge
                             : full.EndsWith(".lrc") ? "text/plain; charset=utf-8"
                             : "application/octet-stream";
                 string header = "HTTP/1.1 200 OK\r\nContent-Type: " + type +
+                                "\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer" +
+                                "\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" +
                                 "\r\nContent-Length: " + body.Length +
                                 "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
                 await ns.WriteAsync(Encoding.UTF8.GetBytes(header));
@@ -1128,6 +1130,8 @@ namespace LyricBridge
                         break;
                     case "toggle":
                     case "seek":
+                    case "previous":
+                    case "next":
                         var ok = await BridgeMedia.CommandAsync(d.RootElement);
                         await SendAsync(client, JsonSerializer.Serialize(new { type = "command-result", ok }));
                         break;

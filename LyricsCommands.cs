@@ -29,7 +29,7 @@ namespace LyricBridge
                         preferred = LyricLoader.PreferredSource;
                         bool currentTrack = LyricLoader.Norm(Text("title")) == LyricLoader.Norm(_state.Title)
                             && LyricLoader.Norm(Text("artist")) == LyricLoader.Norm(_state.Artist);
-                        album = currentTrack ? _state.Album : "";
+                        album = data.TryGetProperty("album", out _) ? Text("album") : currentTrack ? _state.Album : "";
                         allowShortPlayback = currentTrack && LyricLoader.AllowsShortPlayback(_state.Player);
                     }
                     double duration = data.TryGetProperty("duration", out var d) && d.TryGetDouble(out var seconds) && double.IsFinite(seconds) ? Math.Clamp(seconds, 0, 86400) : 0;
@@ -99,7 +99,9 @@ namespace LyricBridge
                     lock (_state.Gate)
                     {
                         if (!Current()) throw new InvalidOperationException("歌曲已变化，请重试");
-                        if (_state.Key.Length > 0) LyricLoader.ClearCache(_state.Title, _state.Artist, _state.Album);
+                        if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException("请先开启在线检索");
+                        if (_state.Lyr.Manual) throw new InvalidOperationException("当前歌曲已手动绑定歌词。可搜索后重新绑定，或导入其他歌词。");
+                        if (_state.Key.Length > 0) LyricLoader.ClearAutomaticCache(_state.Title, _state.Artist, _state.Album);
                         LyricLoader.Retry(_state);
                     }
                 }

@@ -92,6 +92,17 @@ namespace LyricBridge
             Check(LyricLoader.LiveAlbum("超时代演唱会") && !LyricLoader.LiveAlbum("Studio album"), "album identifies live versions");
             Check(LyricLoader.Score("Song", "Artist", "Song", "Artist", 204, 200) > .84, "small duration discrepancy accepted");
             Check(LyricLoader.Score("Song", "Artist", "Song", "Artist", 230, 200) == 0, "large duration discrepancy rejected");
+            var identity = new LyricCandidate { Title = "Song", Artist = "Singer", Album = "Album", Duration = 180 };
+            Check(LyricLoader.Score(identity, "Song", "Singer", "Other", 180) == 0, "different studio albums rejected");
+            Check(LyricLoader.Score(identity, "Song", "", "Album", 180) >= .84, "album and duration can corroborate missing singer");
+            Check(LyricLoader.Score(identity, "Song", "", "", 180) == 0
+                && LyricLoader.Score(identity, "Song", "", "Album", 0) == 0
+                && LyricLoader.Score(identity, "Song", "", "Album", 240) == 0, "missing singer never bypasses album and timing evidence");
+            string localHead = "GET / HTTP/1.1\r\nHost: 127.0.0.1:8765\r\n\r\n";
+            Check(BridgeRequests.AllowsRequest(localHead, 8765)
+                && BridgeRequests.AllowsRequest(localHead.Replace("\r\nHost:", "\r\nOrigin: null\r\nHost:"), 8765), "native and wallpaper clients connect directly");
+            Check(!BridgeRequests.AllowsRequest(localHead.Replace("127.0.0.1:8765", "attacker.example:8765"), 8765)
+                && !BridgeRequests.AllowsRequest(localHead.Replace("\r\nHost:", "\r\nOrigin: https://attacker.example\r\nHost:"), 8765), "host rebinding and remote origins rejected");
             var splayer = new LyricCandidate { Title = "春风醉", Artist = "七朵家族 / 曲酷", Album = "春风醉", Duration = 219.73 };
             Check(LyricLoader.AllowsShortPlayback("com.imsyy.splayer") && !LyricLoader.AllowsShortPlayback("cloudmusic.exe"), "short playback compatibility is scoped to SPlayer");
             Check(LyricLoader.Score(splayer, "春风醉", "七朵家族/曲酷", "春风醉", 73.096) == 0, "observed SPlayer duration reproduces strict rejection");

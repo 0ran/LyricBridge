@@ -16,6 +16,8 @@ namespace LyricBridge
         public static string Cover = "";
         public static bool CanPlay;
         public static bool CanSeek;
+        public static bool CanPrevious;
+        public static bool CanNext;
         private static PlayState _state;
         private static Task _coverRead = Task.CompletedTask;
         private static double _nextCoverRead;
@@ -31,8 +33,10 @@ namespace LyricBridge
                 var controls = playback?.Controls;
                 CanPlay = controls != null && (controls.IsPlayEnabled || controls.IsPauseEnabled);
                 CanSeek = controls != null && controls.IsPlaybackPositionEnabled;
+                CanPrevious = controls != null && controls.IsPreviousEnabled;
+                CanNext = controls != null && controls.IsNextEnabled;
             }
-            catch { CanPlay = CanSeek = false; }
+            catch { CanPlay = CanSeek = CanPrevious = CanNext = false; }
             if (_key != state.Key)
             {
                 _key = state.Key; Cover = ""; _nextCoverRead = 0;
@@ -48,7 +52,7 @@ namespace LyricBridge
 
         public static void Detach()
         {
-            _session = null; _key = ""; Cover = ""; CanPlay = CanSeek = false;
+            _session = null; _key = ""; Cover = ""; CanPlay = CanSeek = CanPrevious = CanNext = false;
             _nextCoverRead = 0;
             System.Threading.Interlocked.Increment(ref _coverGeneration);
         }
@@ -85,6 +89,8 @@ namespace LyricBridge
                 if (Norm(title.GetString()) != Norm(state.Title) || (Norm(artist).Length > 0 && Norm(state.Artist).Length > 0 && Norm(artist) != Norm(state.Artist))) return false;
                 var cmd = data.GetProperty("cmd").GetString();
                 if (cmd == "toggle" && CanPlay) return await session.TryTogglePlayPauseAsync();
+                if (cmd == "previous" && CanPrevious) return await session.TrySkipPreviousAsync();
+                if (cmd == "next" && CanNext) return await session.TrySkipNextAsync();
                 if (cmd == "seek" && CanSeek && data.TryGetProperty("seconds", out var seconds) && seconds.TryGetDouble(out var pos)
                     && double.IsFinite(pos) && pos >= 0 && pos <= Math.Max(0, state.Dur))
                     return await session.TryChangePlaybackPositionAsync((long)(pos * TimeSpan.TicksPerSecond));

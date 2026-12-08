@@ -20,22 +20,25 @@ try {
     $extraFiles = @(Get-ChildItem -LiteralPath $stage -Force | Where-Object { $_.Name -ne 'LyricBridge.exe' })
     if ($extraFiles.Count -gt 0) { throw ('Single-file publish contains extra files: ' + ($extraFiles.Name -join ', ')) }
     $testData = Join-Path $stage 'self-test-data'
-    & $stagedExe --self-test --data-dir $testData --report (Join-Path $testData 'self-test.json')
-    if ($LASTEXITCODE -ne 0) { throw 'Published executable self-test failed; existing package was not replaced.' }
+    $report = Join-Path $testData 'self-test.json'
+    $testArgs = @('--self-test', '--data-dir', ('"{0}"' -f $testData), '--report', ('"{0}"' -f $report))
+    $test = Start-Process -FilePath $stagedExe -ArgumentList $testArgs -WindowStyle Hidden -Wait -PassThru
+    if ($test.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report -PathType Leaf)) { throw 'Published executable self-test failed; existing package was not replaced.' }
     if ($RestartRunning) { foreach ($process in $running) { Stop-Process -Id $process.Id -ErrorAction Stop; $process.WaitForExit() } }
     if (-not (Test-Path -LiteralPath $release -PathType Container)) { New-Item -ItemType Directory -Path $release -Force | Out-Null }
     $previousExe = Join-Path $stage 'previous-LyricBridge.exe'
-    $hadPrevious = Test-Path -LiteralPath $exe -PathType Leaf
-    if ($hadPrevious) { Move-Item -LiteralPath $exe -Destination $previousExe }
     try {
-        Copy-Item -LiteralPath $stagedExe -Destination $exe -Force
-        if ((Get-FileHash -LiteralPath $stagedExe).Hash -ne (Get-FileHash -LiteralPath $exe).Hash) { throw 'Published executable hash verification failed.' }
         if (-not $rootOutput) { Copy-Item -LiteralPath (Join-Path $project 'THIRD_PARTY_NOTICES.md') -Destination $release -Force }
-        foreach ($item in @(Get-ChildItem -LiteralPath $release -Force | Where-Object { $_.Name -notin @('data', 'LyricBridge.exe', 'THIRD_PARTY_NOTICES.md') })) { Remove-Item -LiteralPath $item.FullName -Recurse -Force }
+        if (Test-Path -LiteralPath $exe -PathType Leaf) {
+            [IO.File]::Replace($stagedExe, $exe, $previousExe)
+        } else {
+            [IO.File]::Move($stagedExe, $exe)
+        }
     }
     catch {
-        Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
-        if ($hadPrevious -and (Test-Path -LiteralPath $previousExe)) { Move-Item -LiteralPath $previousExe -Destination $exe -Force }
+        if ((Test-Path -LiteralPath $previousExe -PathType Leaf) -and -not (Test-Path -LiteralPath $exe)) {
+            [IO.File]::Move($previousExe, $exe)
+        }
         if ($RestartRunning -and $running.Count -gt 0 -and (Test-Path -LiteralPath $exe)) { Start-Process -FilePath $exe -WorkingDirectory $release -WindowStyle Hidden }
         throw
     }
