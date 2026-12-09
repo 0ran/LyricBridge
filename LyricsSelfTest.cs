@@ -183,6 +183,29 @@ namespace LyricBridge
                 Check(cached.Plain == plain.Plain && cached.Manual, "persistent cache round trip");
             }
             finally { LyricLoader.ClearCache(title, "test", ""); }
+
+            // 界面语言：36 种语言都能加载，托盘与页面文案不缺键，占位符能替换
+            Check(I18n.Codes.Length == 36, "36 interface languages declared");
+            Check(I18n.NativeName("zh-chs") == "简体中文" && I18n.NativeName("en-us") == "English", "interface catalogs load from resources");
+            if (!File.Exists(Path.Combine(Program.DataDir, "ui-settings.json")))
+                Check(I18n.Current == "zh-chs" && I18n.T("tray_quit") == "退出", "first run defaults to Chinese");
+            foreach (var code in I18n.Codes)
+            {
+                I18n.SetPreference(code);
+                Check(I18n.Current == code, "language resolves to " + code);
+                Check(!string.IsNullOrWhiteSpace(I18n.NativeName(code)) && I18n.NativeName(code) != code, "native name for " + code);
+                foreach (var key in new[] { "tray_quit", "tray_open", "tray_language", "about_title", "err_online_off" })
+                    Check(I18n.T(key) != key, "tray string " + key + " in " + code);
+                foreach (var key in new[] { "app_name", "act_play", "act_pause", "aside_title", "act_search_all", "lyric_instrumental" })
+                    Check(I18n.T(key) != key, "page string " + key + " in " + code);
+            }
+            I18n.SetPreference("ar-sa");
+            Check(I18n.IsRtl, "Arabic switches the interface to right-to-left");
+            I18n.SetPreference("zh-chs");
+            Check(!I18n.IsRtl && I18n.T("tray_tooltip", ("port", 8765)).Contains("8765"), "language fallback and placeholder interpolation");
+            Check(I18n.T("act_play", ("unused", 0)) == I18n.T("act_play"), "missing placeholder values are left untouched");
+            Check(I18n.Normalize("zh-TW") == "zh-cht" && I18n.Normalize("pt-BR") == "pt-br" && I18n.Normalize("xx") == "en-us", "language tags normalise like the wallpaper");
+
             var report = JsonSerializer.Serialize(new { passed = checks });
             Console.WriteLine(report);
             if (Program.Argument("--report").Length > 0) File.WriteAllText(Program.Argument("--report"), report);

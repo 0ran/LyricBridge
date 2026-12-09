@@ -19,6 +19,8 @@
     <EmbeddedResource Include="note.ico" />
     <!-- 调试台页面整页内嵌：分发到壁纸项目根目录时只需一个 exe，不用带 wwwroot 文件夹 -->
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="LyricBridge.wwwroot.index.html" />
+    <!-- 36 种界面语言：托盘菜单与调试页共用同一份文案，随 exe 一起分发 -->
+    <EmbeddedResource Include="locales\*.json" LogicalName="LyricBridge.locales.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

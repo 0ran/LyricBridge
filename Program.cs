@@ -52,7 +52,7 @@ namespace LyricBridge
         private static async Task Main(string[] args)
         {
             // WinExe 没有控制台；只有调试参数才把输出接回调用它的命令行窗口
-            bool cli = args.Length > 0 && (args[0] == "--test" || args[0] == "--foobar" || args[0] == "--self-test" || args[0] == "--probe" || args[0] == "--album-probe" || args[0] == "--artist-probe");
+            bool cli = args.Length > 0 && (args[0] == "--test" || args[0] == "--foobar" || args[0] == "--self-test" || args[0] == "--probe" || args[0] == "--album-probe" || args[0] == "--artist-probe" || args[0] == "--dump-ui");
             if (cli) AttachToParentConsole();
             else { try { Console.OutputEncoding = Encoding.UTF8; } catch { } }
 
@@ -65,6 +65,7 @@ namespace LyricBridge
             }
             catch { }
 
+            if (args.Contains("--dump-ui")) { DumpUi(); return; }
             if (args.Contains("--self-test")) { LyricsSelfTest.Run(); return; }
             if (args.Length >= 2 && args[0] == "--artist-probe")
             {
@@ -163,6 +164,41 @@ namespace LyricBridge
             catch { }
         }
 
+        /// <summary>调试用：逐语言打印托盘菜单文案，确认 36 种语言都能建出菜单（不写设置）。</summary>
+        internal static void DumpUi()
+        {
+            string dump = "";
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    var tray = new TrayContext(Port, new PlayState());
+                    var lines = new List<string>();
+                    foreach (var code in I18n.Codes)
+                    {
+                        I18n.Preview(code);
+                        tray.RefreshMenu();
+                        var menu = tray.Menu;
+                        var items = menu.Items.Cast<ToolStripItem>()
+                            .Select(item => item is ToolStripSeparator ? "---" : item.Text)
+                            .Where(text => text.Length > 0);
+                        lines.Add("[" + code + "] " + I18n.NativeName(code) + " · " + tray.TooltipText);
+                        lines.Add("  " + string.Join(" | ", items));
+                    }
+                    dump = string.Join("\n", lines);
+                    tray.Close();
+                }
+                catch (Exception ex) { dump = "ERROR " + ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+            thread.Join();
+            Console.WriteLine(dump);
+        }
+
         private static void StartTray(int port, PlayState state)
         {
             var t = new Thread(() =>
@@ -186,66 +222,79 @@ namespace LyricBridge
     internal sealed class TrayContext : ApplicationContext
     {
         private readonly NotifyIcon _icon;
+        private readonly int _port;
+        private readonly PlayState _state;
+        private readonly List<ToolStripMenuItem> _lyricItems = new List<ToolStripMenuItem>();
+        private readonly List<ToolStripMenuItem> _languageItems = new List<ToolStripMenuItem>();
 
         public TrayContext(int port, PlayState state)
         {
-            var menu = new ContextMenuStrip();
+            _port = port;
+            _state = state;
+            _icon = new NotifyIcon { Icon = LoadIcon(), Visible = false };
+            RebuildMenu();
+            _icon.Visible = true;
+            _icon.ShowBalloonTip(4000, I18n.T("tray_balloon_title"), I18n.T("tray_balloon_text"), ToolTipIcon.None);
+        }
 
-            var open = new ToolStripMenuItem("网页预览测试");
-            open.Click += (s, e) => Program.OpenPage(port);
+        /// <summary>按当前界面语言重建整份菜单；切换语言后立即调用。</summary>
+        private void RebuildMenu()
+        {
+            var menu = new ContextMenuStrip
+            {
+                RightToLeft = I18n.IsRtl ? RightToLeft.Yes : RightToLeft.No
+            };
+
+            var open = new ToolStripMenuItem(I18n.T("tray_open"));
+            open.Click += (s, e) => Program.OpenPage(_port);
             menu.Items.Add(open);
             menu.Items.Add(new ToolStripSeparator());
 
             var lyricModes = new (string Label, string Source)[]
             {
-                ("自动检索（默认）", ""),
-                ("网易云音乐", "netease"),
-                ("QQ音乐", "qq"),
-                ("LRCLIB", "lrclib"),
-                ("仅本地歌词", null)
+                (I18n.T("tray_source_auto"), ""),
+                (I18n.T("brand_netease"), "netease"),
+                (I18n.T("brand_qq"), "qq"),
+                (I18n.T("brand_lrclib"), "lrclib"),
+                (I18n.T("tray_source_local"), null)
             };
-            var lyricItems = new List<ToolStripMenuItem>();
+            _lyricItems.Clear();
             foreach (var (label, source) in lyricModes)
             {
+                string mode = source;
                 var item = new ToolStripMenuItem(label) { Tag = source };
-                item.Click += (s, e) =>
-                {
-                    try { LyricLoader.ApplySettings(state, online: source != null, source: source ?? ""); }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("无法保存歌词检索设置。\r\n" + ex.Message,
-                            "潮汐歌词", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-                };
+                item.Click += (s, e) => ApplyLyricMode(mode);
                 menu.Items.Add(item);
-                lyricItems.Add(item);
+                _lyricItems.Add(item);
             }
-            menu.Opening += (s, e) =>
-            {
-                lock (state.Gate)
-                {
-                    string selected = LyricLoader.OnlineEnabled ? LyricLoader.PreferredSource : null;
-                    foreach (var item in lyricItems) item.Checked = Equals(item.Tag, selected);
-                }
-            };
 
             menu.Items.Add(new ToolStripSeparator());
-            var aboutSources = new ToolStripMenuItem("歌词来源说明…");
-            aboutSources.Click += (s, e) => MessageBox.Show(
-                "自动检索（默认）\r\n同时查询网易云音乐、QQ音乐和 LRCLIB，按歌名、歌手、专辑和时长匹配歌词。\r\n\r\n" +
-                "网易云音乐　只查询网易云音乐的歌词。\r\n" +
-                "QQ音乐　只查询 QQ 音乐的歌词。\r\n" +
-                "LRCLIB　只查询 LRCLIB 开放歌词库的歌词。\r\n\r\n" +
-                "Spotify\r\n潮汐歌词可以跟随 Spotify 的播放进度。Spotify 的公开接口未提供歌词正文，播放时可用上面的歌词来源匹配。\r\n\r\n" +
-                "Apple Music\r\n潮汐歌词可以跟随 Apple Music 的播放进度。Apple 的公开接口只提供「是否有歌词」的标记，未提供歌词正文或时间轴，播放时也可用上面的歌词来源匹配。",
-                "歌词来源说明", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            var aboutSources = new ToolStripMenuItem(I18n.T("tray_about"));
+            aboutSources.Click += (s, e) => ShowAbout();
             menu.Items.Add(aboutSources);
-            var auto = new ToolStripMenuItem("开机自动启动") { CheckOnClick = true, Checked = AutoStart.Enabled };
-            auto.Click += (s, e) => AutoStart.SetEnabled(auto.Checked);
-            menu.Items.Add(auto);
+
+            var autoStart = new ToolStripMenuItem(I18n.T("tray_autostart")) { CheckOnClick = true, Checked = AutoStart.Enabled };
+            autoStart.Click += (s, e) => AutoStart.SetEnabled(autoStart.Checked);
+            menu.Items.Add(autoStart);
+
+            var language = new ToolStripMenuItem(I18n.T("tray_language"));
+            var system = new ToolStripMenuItem(I18n.T("tray_language_system")) { Tag = I18n.SystemValue };
+            system.Click += (s, e) => ApplyLanguage(I18n.SystemValue);
+            language.DropDownItems.Add(system);
+            language.DropDownItems.Add(new ToolStripSeparator());
+            _languageItems.Clear();
+            foreach (var code in I18n.Codes.OrderBy(I18n.NativeName, StringComparer.CurrentCulture))
+            {
+                string target = code;
+                var item = new ToolStripMenuItem(I18n.NativeName(code)) { Tag = code };
+                item.Click += (s, e) => ApplyLanguage(target);
+                language.DropDownItems.Add(item);
+                _languageItems.Add(item);
+            }
+            menu.Items.Add(language);
 
             menu.Items.Add(new ToolStripSeparator());
-            var quit = new ToolStripMenuItem("退出");
+            var quit = new ToolStripMenuItem(I18n.T("tray_quit"));
             quit.Click += (s, e) =>
             {
                 _icon.Visible = false;
@@ -254,15 +303,73 @@ namespace LyricBridge
             };
             menu.Items.Add(quit);
 
-            _icon = new NotifyIcon
+            menu.Opening += (s, e) =>
             {
-                Icon = LoadIcon(),
-                Text = $"LyricBridge · 歌词同步  ws://127.0.0.1:{port}",
-                Visible = true,
-                ContextMenuStrip = menu
+                lock (_state.Gate)
+                {
+                    string selected = LyricLoader.OnlineEnabled ? LyricLoader.PreferredSource : null;
+                    foreach (var item in _lyricItems) item.Checked = Equals(item.Tag, selected);
+                }
+                foreach (var item in _languageItems)
+                    item.Checked = I18n.Preference != I18n.SystemValue && Equals(item.Tag, I18n.Current);
+                system.Checked = I18n.Preference == I18n.SystemValue;
             };
-            _icon.ShowBalloonTip(4000, "LyricBridge 已在后台运行",
-                "右键点击图标可选择歌词来源或打开网页预览测试。", ToolTipIcon.None);
+
+            var previous = _icon.ContextMenuStrip;
+            _icon.ContextMenuStrip = menu;
+            previous?.Dispose();
+            string tooltip = I18n.T("tray_tooltip", ("port", _port));
+            _icon.Text = tooltip.Length > 63 ? tooltip.Substring(0, 60) + "…" : tooltip;
+        }
+
+        private void ApplyLyricMode(string source)
+        {
+            try { LyricLoader.ApplySettings(_state, online: source != null, source: source ?? ""); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(I18n.T("tray_save_failed", ("error", ex.Message)), I18n.T("tray_app"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void ApplyLanguage(string preference)
+        {
+            I18n.SetPreference(preference);
+            RebuildMenu();
+            string detail = I18n.Preference == I18n.SystemValue
+                ? I18n.T("tray_language_system") + " · " + I18n.NativeName(I18n.Current)
+                : I18n.NativeName(I18n.Current);
+            _icon.ShowBalloonTip(2500, I18n.T("tray_app"), detail, ToolTipIcon.None);
+        }
+
+        private static void ShowAbout()
+        {
+            try
+            {
+                MessageBox.Show(I18n.T("about_body"), I18n.T("about_title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, I18n.BoxOptions);
+            }
+            catch
+            {
+                MessageBox.Show(I18n.T("about_body"), I18n.T("about_title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        internal ContextMenuStrip Menu => _icon.ContextMenuStrip;
+        internal string TooltipText => _icon.Text;
+        internal void RefreshMenu() => RebuildMenu();
+
+        internal void Close()
+        {
+            try
+            {
+                _icon.Visible = false;
+                _icon.ContextMenuStrip = null;
+                _icon.Dispose();
+                Dispose();
+            }
+            catch { }
         }
 
         private static Icon LoadIcon()
@@ -275,6 +382,7 @@ namespace LyricBridge
             catch { }
             return SystemIcons.Application;
         }
+
     }
 
     internal static class AutoStart
@@ -669,6 +777,7 @@ namespace LyricBridge
                     preferredPlayer = Watcher.PreferredPlayer,
                     playerOptions = Watcher.KnownPlayers.Select(id => new { id, name = Watcher.PlayerName(id) }).ToArray(),
                     fixedLyricSource = LyricLoader.PreferredSource,
+                    language = I18n.Current,
                     sessions = Watcher.Sessions,
                     timelineKnown = TimelineKnown,
                     player = Player,
@@ -1044,6 +1153,8 @@ namespace LyricBridge
             }
         }
 
+        private const string LanguageToken = "__LYRICBRIDGE_LANGUAGE__";
+
         private static Task RejectAsync(NetworkStream ns) => ns.WriteAsync(Encoding.UTF8.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")).AsTask();
 
         private static async Task ServeStaticAsync(NetworkStream ns, string head)
@@ -1058,7 +1169,23 @@ namespace LyricBridge
                 if (path == "/" || path.Length == 0) path = "/index.html";
 
                 byte[] body = null;
-                if (TryResolveStaticPath(path, out string full) && File.Exists(full))
+                if (path.StartsWith("/locales/", StringComparison.OrdinalIgnoreCase))
+                {
+                    // 调试页从这里取当前语言的文案；只认 36 个受支持的语言代码
+                    string code = Path.GetFileName(path);
+                    if (code.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) code = code[..^5];
+                    if (I18n.IsSupported(code))
+                    {
+                        using var res = typeof(Program).Assembly.GetManifestResourceStream("LyricBridge.locales." + I18n.Normalize(code) + ".json");
+                        if (res != null)
+                        {
+                            using var ms = new MemoryStream();
+                            res.CopyTo(ms);
+                            body = ms.ToArray();
+                        }
+                    }
+                }
+                else if (TryResolveStaticPath(path, out string full) && File.Exists(full))
                 {
                     body = File.ReadAllBytes(full);
                 }
@@ -1076,6 +1203,14 @@ namespace LyricBridge
                     }
                 }
 
+                // 首屏就直接用当前界面语言，避免先闪一下中文；连上后由 WS 帧里的 language 热更新
+                if (body != null && path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+                {
+                    string html = Encoding.UTF8.GetString(body);
+                    if (html.Contains(LanguageToken))
+                        body = Encoding.UTF8.GetBytes(html.Replace(LanguageToken, I18n.Current));
+                }
+
                 if (body == null)
                 {
                     var nf = Encoding.UTF8.GetBytes("404 not found");
@@ -1085,14 +1220,15 @@ namespace LyricBridge
                     return;
                 }
 
-                string type = full.EndsWith(".html") ? "text/html; charset=utf-8"
-                            : full.EndsWith(".js") ? "application/javascript; charset=utf-8"
-                            : full.EndsWith(".css") ? "text/css; charset=utf-8"
-                            : full.EndsWith(".lrc") ? "text/plain; charset=utf-8"
+                string type = path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ? "text/html; charset=utf-8"
+                            : path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ? "application/javascript; charset=utf-8"
+                            : path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ? "text/css; charset=utf-8"
+                            : path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? "application/json; charset=utf-8"
+                            : path.EndsWith(".lrc", StringComparison.OrdinalIgnoreCase) ? "text/plain; charset=utf-8"
                             : "application/octet-stream";
                 string header = "HTTP/1.1 200 OK\r\nContent-Type: " + type +
                                 "\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer" +
-                                "\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" +
+                                "\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" +
                                 "\r\nContent-Length: " + body.Length +
                                 "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
                 await ns.WriteAsync(Encoding.UTF8.GetBytes(header));

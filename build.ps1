@@ -1,8 +1,34 @@
-param([string]$OutputDir, [switch]$RestartRunning)
+﻿param([string]$OutputDir, [switch]$RestartRunning)
 
 $ErrorActionPreference = 'Stop'
 $project = [IO.Path]::GetFullPath($PSScriptRoot)
 Set-Location -LiteralPath $project
+
+# 打包需要 .NET 8 SDK（和 Node.js / npm 无关）。缺环境时先给出人能看懂的说明，
+# 而不是一句 “无法将 dotnet 项识别为 cmdlet”。
+function Test-DotNetSdk {
+    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { return $false }
+    try { $list = & dotnet --list-sdks 2>$null } catch { return $false }
+    if ($LASTEXITCODE -ne 0 -or -not $list) { return $false }
+    foreach ($line in $list) {
+        $major = 0
+        if ([int]::TryParse((($line -split '\.')[0]).Trim(), [ref]$major) -and $major -ge 8) { return $true }
+    }
+    return $false
+}
+if (-not (Test-DotNetSdk)) {
+    Write-Host ''
+    Write-Host '  打包需要 .NET 8 SDK，这台电脑上没有找到。' -ForegroundColor Yellow
+    Write-Host ''
+    Write-Host '  · 只想使用歌词桥？不用打包：下载 Releases 里的 LyricBridge.exe，双击就能用。'
+    Write-Host '  · 要自己打包：装 .NET 8 SDK（不是 Node.js / npm，也不是 .NET 运行时）'
+    Write-Host '      winget install Microsoft.DotNet.SDK.8'
+    Write-Host '      或 https://dotnet.microsoft.com/download/dotnet/8.0'
+    Write-Host '  · 安装后关掉本窗口重新打开，再运行一次。'
+    Write-Host '  · 首次打包还需要联网还原依赖；公司代理/防火墙拦截会体现为上方的 NuGet 错误。'
+    Write-Host ''
+    throw 'Missing .NET 8 SDK. Install it from https://dotnet.microsoft.com/download/dotnet/8.0'
+}
 $release = if ($OutputDir) { [IO.Path]::GetFullPath($OutputDir) } else { Join-Path $project 'release' }
 $rootOutput = $release.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) -eq $project.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
 if (-not $rootOutput -and $release.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) -ne [IO.Path]::GetFullPath((Join-Path $project 'release')).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)) { throw 'OutputDir must be this package root or its release folder.' }

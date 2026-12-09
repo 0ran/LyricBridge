@@ -24,7 +24,7 @@ namespace LyricBridge
                     string key, preferred, album; long revision; bool allowShortPlayback;
                     lock (_state.Gate)
                     {
-                        if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException("请先开启在线检索");
+                        if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException(I18n.T("err_online_off"));
                         key = _state.Key; revision = _state.LyricRevision;
                         preferred = LyricLoader.PreferredSource;
                         bool currentTrack = LyricLoader.Norm(Text("title")) == LyricLoader.Norm(_state.Title)
@@ -34,7 +34,7 @@ namespace LyricBridge
                     }
                     double duration = data.TryGetProperty("duration", out var d) && d.TryGetDouble(out var seconds) && double.IsFinite(seconds) ? Math.Clamp(seconds, 0, 86400) : 0;
                     var (candidates, trace) = await LyricLoader.SearchAsync(Text("title"), Text("artist"), duration, budget.Token, album, preferred, allowShortPlayback);
-                    if (!LyricLoader.OnlineEnabled || preferred != LyricLoader.PreferredSource) throw new InvalidOperationException("歌词检索设置已变化，请重新搜索");
+                    if (!LyricLoader.OnlineEnabled || preferred != LyricLoader.PreferredSource) throw new InvalidOperationException(I18n.T("err_settings_changed"));
                     client.Candidates = candidates.ToDictionary(c => c.Id);
                     client.SearchKey = key; client.SearchRevision = revision;
                     await SendAsync(client, JsonSerializer.Serialize(new { type = "search-result", requestId, key, revision, candidates = candidates.Select(c => c.Summary), trace }));
@@ -60,10 +60,10 @@ namespace LyricBridge
                 else if (cmd == "apply")
                 {
                     if (!client.Candidates.TryGetValue(Text("id"), out var candidate)) throw new InvalidOperationException("候选已失效，请重新搜索");
-                    if (!LyricLoader.AllowsSource(candidate.Source, LyricLoader.PreferredSource)) throw new InvalidOperationException("当前已固定歌词来源，请重新搜索所选平台");
+                    if (!LyricLoader.AllowsSource(candidate.Source, LyricLoader.PreferredSource)) throw new InvalidOperationException(I18n.T("err_fixed_source"));
                     string selectedSource = LyricLoader.PreferredSource;
                     var doc = await LyricLoader.FetchAsync(candidate, budget.Token);
-                    if (!LyricLoader.OnlineEnabled || selectedSource != LyricLoader.PreferredSource) throw new InvalidOperationException("歌词检索设置已变化，请重新搜索");
+                    if (!LyricLoader.OnlineEnabled || selectedSource != LyricLoader.PreferredSource) throw new InvalidOperationException(I18n.T("err_settings_changed"));
                     if (!doc.Ok) throw new InvalidOperationException("该来源没有可用歌词，请选择其他候选");
                     if (data.TryGetProperty("preview", out var preview) && preview.ValueKind == JsonValueKind.True)
                     {
@@ -86,7 +86,7 @@ namespace LyricBridge
                     if (content.Length == 0 || content.Length > 500_000) throw new ArgumentException("歌词文件必须为 1–500000 字符");
                     var doc = LyricLoader.FromText(content, "local");
                     if (!doc.Ok) throw new ArgumentException("未找到有效歌词");
-                    doc.Manual = true; doc.Score = 1; doc.Note = "手动导入";
+                    doc.Manual = true; doc.Score = 1; doc.Note = I18n.T("note_manual");
                     lock (_state.Gate)
                     {
                         if (!Current() || _state.Key.Length == 0) throw new InvalidOperationException("请先播放歌曲；切歌后需要重新导入");
@@ -99,7 +99,7 @@ namespace LyricBridge
                     lock (_state.Gate)
                     {
                         if (!Current()) throw new InvalidOperationException("歌曲已变化，请重试");
-                        if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException("请先开启在线检索");
+                        if (!LyricLoader.OnlineEnabled) throw new InvalidOperationException(I18n.T("err_online_off"));
                         if (_state.Lyr.Manual) throw new InvalidOperationException("当前歌曲已手动绑定歌词。可搜索后重新绑定，或导入其他歌词。");
                         if (_state.Key.Length > 0) LyricLoader.ClearAutomaticCache(_state.Title, _state.Artist, _state.Album);
                         LyricLoader.Retry(_state);

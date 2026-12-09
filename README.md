@@ -33,9 +33,22 @@
 
 用这些播放器听歌时，只要潮汐歌词能识别当前曲目，就可以选「自动检索」尝试匹配。歌曲未被识别时，可以打开「网页预览测试」，手动输入歌名和歌手搜索。
 
+## 界面语言
+
+托盘菜单右侧的「语言」子菜单提供 **36 种界面语言**，默认**简体中文**。选中后立即生效并写入 `data/ui-settings.json`，下次启动继续使用：
+
+- 「跟随系统语言」按 Windows 的界面语言选择；系统语言不在 36 种之内时用英文。
+- 其余按母语名称列出（Deutsch、日本語、العربية…），当前项打勾，换语言不需要重启。
+- 阿拉伯语、波斯语、希伯来语会把托盘菜单和网页切换成从右到左排版。
+- 网页（「网页预览测试」）跟随同一份设置：托盘切换语言时，已打开的网页通过 WebSocket 收到语言字段并即时更新，不需要刷新。
+- 语言文件在 `locales/<语言代码>.json`，与壁纸页面用同一套语言代码。中文、英文为人工校对基准，其余语言为机器翻译基线，可自行润色。
+
+`locales/` 里每种语言至少包含托盘菜单、歌词来源说明、网页主要界面的文案；深度诊断面板的明细字段若缺少对应翻译，会回退到英文，不会显示为空白或键名。
+
 ## 内容
 
 - `*.cs`、`LyricBridge.csproj`：软件源码及 .NET 工程。
+- `locales/*.json`：36 种界面语言文案，编译时内嵌到 exe；托盘菜单与网页共用。
 - `note.ico`：程序与托盘图标。
 - `wwwroot/index.html`：软件自己的歌词控制页，包含歌词查看、搜索、导入和校准；编译时内嵌到 exe。这不是壁纸页面，不能删除。
 - `build.cmd`、`build.ps1`：独立构建入口。
@@ -43,9 +56,15 @@
 - `歌词桥网页预览.cmd`：启动本目录中的程序并打开歌词网页。
 - `THIRD_PARTY_NOTICES.md`：软件依赖声明。
 
+## 直接使用（大多数人看这里）
+
+**不用打包。** 从 Releases 下载 `LyricBridge.exe`，双击即可运行：单文件自包含，不需要 .NET、Node.js、npm 或任何运行库。发行包里没有 exe 时，说明你拿到的是源码包。
+
+源码包里的 `一键打包到根目录.cmd` 是给想自己编译的人用的。它**需要 .NET 8 SDK**（约 200 MB，不是 Node.js / npm），首次打包还要联网还原 NuGet 依赖；打包耗时几十秒到几分钟，产物 `LyricBridge.exe` 约 78 MB。缺 SDK 时脚本会直接打印安装指引（`winget install Microsoft.DotNet.SDK.8` 或 dotnet.microsoft.com 下载），不会只丢一句 PowerShell 报错。
+
 ## 构建
 
-开发环境需要 Windows 和支持本工程的 .NET 8 SDK，首次构建需要连接 NuGet 获取依赖。无需 npm、Node.js 或父目录里的任何工程文件。
+开发环境需要 Windows 10/11 x64、.NET 8 SDK（或更高版本的 SDK，能编译 net8.0 目标）。首次构建需要连接 NuGet 获取依赖。无需 npm、Node.js 或父目录里的任何工程文件。
 
 双击 `build.cmd`，或在 PowerShell 中运行：
 
@@ -59,11 +78,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RestartRunn
 
 打包后双击 `歌词桥网页预览.cmd`，可启动托盘程序并打开本机歌词网页。
 
-运行 `LyricBridge.exe`（或 `release/LyricBridge.exe`）后，右键托盘图标可选择歌词来源。自动检索查询网易云音乐、QQ音乐和 LRCLIB。选择单个平台时只查该平台，选择“仅本地歌词”时关闭在线检索。点击“歌词来源说明…”可查看 Spotify 和 Apple Music 的歌词接口限制。
+运行 `LyricBridge.exe`（或 `release/LyricBridge.exe`）后，右键托盘图标可选择歌词来源。自动检索查询网易云音乐、QQ音乐和 LRCLIB。选择单个平台时只查该平台，选择“仅本地歌词”时关闭在线检索。点击“歌词来源说明…”可查看 Spotify 和 Apple Music 的歌词接口限制。同一份菜单里的“语言”可切换 36 种界面语言，默认简体中文。
 
 选择“网页预览测试”访问控制页，默认地址为 `http://127.0.0.1:8765`，WebSocket 为 `ws://127.0.0.1:8765`。播放器功能取决于其媒体会话支持。“开机自动启动”可在托盘菜单中开启。
 
-程序会在 exe 旁的 `data/` 写入日志、配置和歌词缓存，请放在可写目录中。单实例按端口识别；运行其他位置的旧版本时应先退出它，再测试本目录的 exe。
+程序会在 exe 旁的 `data/` 写入日志、配置和歌词缓存，请放在可写目录中。单实例按端口识别；运行其他位置的旧版本时应先退出它，再测试本目录的 exe。界面语言保存在 `data/ui-settings.json`，与 `lyrics-settings.json` 分开，互不覆盖。
 
 ## 验证及发布
 
@@ -72,6 +91,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -RestartRunn
 ```powershell
 Start-Process .\LyricBridge.exe -ArgumentList '--self-test' -Wait
 Get-Content .\data\run.log
+```
+
+自检会逐个加载 36 种语言，确认托盘与网页的关键文案都有翻译。另可逐语言打印托盘菜单（只读，不写设置、不驻留）：
+
+```powershell
+.\LyricBridge.exe --dump-ui
 ```
 
 GitHub 源码仓库包含此目录的源码、控制页、脚本和说明；`.gitignore` 排除了构建产物和个人运行数据。二进制通过 GitHub Releases 发布，可打包 `release/` 中的 exe 与依赖声明，勿附带 `data/`、`lyrics/`、日志或个人缓存。控制页已内嵌，不要求在 exe 旁另外分发 `wwwroot/`。

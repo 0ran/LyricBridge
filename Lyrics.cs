@@ -35,9 +35,11 @@ namespace LyricBridge
         internal static volatile string PreferredSource = InitialSettings.Source;
         internal static bool IsSupportedSource(string source) => source is "" or "netease" or "qq" or "lrclib";
         internal static string SourceName(string source) => source switch {
-            "spotify" => "Spotify", "apple" => "苹果音乐（Apple Music）", "qq" => "QQ 音乐", "netease" => "网易云音乐", "kugou" => "酷狗音乐", "lrclib" => "开放歌词库（LRCLIB）", _ => "所选歌词来源" };
+            "spotify" => I18n.T("brand_spotify"), "apple" => I18n.T("brand_apple"), "qq" => I18n.T("brand_qq"),
+            "netease" => I18n.T("brand_netease"), "kugou" => I18n.T("brand_kugou"), "lrclib" => I18n.T("brand_lrclib"),
+            _ => I18n.T("name_selected_source") };
         internal static string UnavailableSource(string source) => source is "spotify" or "apple"
-            ? SourceName(source) + "的原生歌词接口尚未接入；播放进度与歌词接口是两项独立能力，不会改用其他平台。可手动导入歌词。" : "";
+            ? I18n.T("note_native_missing", ("source", SourceName(source))) : "";
         internal static bool AllowsSource(string source, string fixedSource) => fixedSource.Length == 0 || source == fixedSource;
 
         private static (bool Online, string Source) ReadSettings()
@@ -223,7 +225,7 @@ namespace LyricBridge
                 revision = ++state.LyricRevision;
                 fixedSource = PreferredSource;
                 allowShortPlayback = AllowsShortPlayback(state.Player);
-                state.Lyr = new LyricDoc { Source = "searching", Note = "正在检索歌词" };
+                state.Lyr = new LyricDoc { Source = "searching", Note = I18n.T("note_searching") };
             }
             try
             {
@@ -235,7 +237,7 @@ namespace LyricBridge
             catch (OperationCanceledException)
             {
                 lock (state.Gate) if (state.Key == key && state.LyricRevision == revision)
-                    state.SetLyric(new LyricDoc { Source = "error", Note = "查询超时，将自动重试；也可手动搜索或导入" });
+                    state.SetLyric(new LyricDoc { Source = "error", Note = I18n.T("note_timeout") });
             }
             catch (Exception ex)
             {
@@ -266,7 +268,7 @@ namespace LyricBridge
             }
             var local = Local(title, artist, album, duration, fixedSource, allowShortPlayback);
             if (local != null) { ExplainShortPlayback(local); return local; }
-            if (!OnlineEnabled) return new LyricDoc { Source = "local-only", Note = "在线查询已关闭，可导入本地歌词" };
+            if (!OnlineEnabled) return new LyricDoc { Source = "local-only", Note = I18n.T("note_online_off") };
             var (candidates, trace) = await SearchAsync(title, artist, duration, token, album, fixedSource, allowShortPlayback);
             LyricDoc plain = null;
             foreach (var candidate in candidates.Where(c => c.Score >= .84).GroupBy(c => c.Source).SelectMany(g => g.Take(2)).OrderByDescending(c => c.Score))
@@ -285,8 +287,8 @@ namespace LyricBridge
             }
             if (plain != null) { ExplainShortPlayback(plain); return plain; }
             return new LyricDoc { Source = "none", Trace = trace,
-                Note = fixedSource.Length > 0 ? SourceName(fixedSource) + "未找到可用的匹配歌词，不会改用其他平台；可重试、搜索或导入。"
-                    : candidates.Count > 0 ? "没有可靠的自动匹配，请搜索后核对版本并选择" : "未检索到歌词；可重试、修改关键词或导入" };
+                Note = fixedSource.Length > 0 ? I18n.T("note_fixed_miss", ("source", SourceName(fixedSource)))
+                    : candidates.Count > 0 ? I18n.T("note_no_match") : I18n.T("note_nothing") };
         }
 
         private static string Str(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
@@ -309,7 +311,7 @@ namespace LyricBridge
             string unavailable = UnavailableSource(fixedSource);
             if (unavailable.Length > 0) throw new InvalidOperationException(unavailable);
             if (fixedSource == "unsupported") throw new InvalidOperationException("所选播放器尚无可用的固定歌词接口，或不能确定内部音源；不会搜索其他平台。可手动导入歌词。");
-            if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || artist.Length > 300 || album.Length > 300) throw new ArgumentException("歌曲信息最多 300 字，歌名必填");
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || artist.Length > 300 || album.Length > 300) throw new ArgumentException(I18n.T("err_track_info"));
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
             budget.CancelAfter(TimeSpan.FromSeconds(12));
             var tasks = new[] { "lrclib", "netease", "qq" }.Where(source => AllowsSource(source, fixedSource)).Select(async source =>
