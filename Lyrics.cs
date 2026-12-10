@@ -71,7 +71,8 @@ namespace LyricBridge
                 Retry(state);
             }
         }
-        public static string Norm(string value) => Regex.Replace((value ?? "").Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{Nd}]", "");
+        // 繁 → 简先折叠：Spotify 给繁体，网易云 / QQ 存简体，不折叠会「有数据却匹配不上」。
+        public static string Norm(string value) => Regex.Replace(HanVariants.Apply(value).Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{Nd}]", "");
         private static string Version(string value) => string.Join("|", Regex.Matches(value ?? "", @"(?i)\b(?:live|concert|remix|instrumental|acoustic|clean|explicit|radio\s+edit|DJ)\b|演唱会|演唱會|伴奏|现场|翻唱|加速|慢速").Select(m => Regex.Replace(m.Value.ToLowerInvariant(), @"\s+", " ")).Distinct().OrderBy(x => x));
         private static string TitleIdentity(string value)
         {
