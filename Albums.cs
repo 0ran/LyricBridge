@@ -39,7 +39,7 @@ namespace LyricBridge
             lock (state.Gate) { key = state.Key; title = state.Title; artist = state.Artist; album = state.Album; }
             if (key != Requested) { Pending?.Cancel(); Pending?.Dispose(); Pending = null; Requested = key; RetryAt = 0; }
             if (!LyricLoader.OnlineEnabled || title.Length == 0 || artist.Length == 0 || album.Length == 0 || PlayState.Now < RetryAt) return;
-            RetryAt = PlayState.Now + 600;
+            RetryAt = PlayState.Now + 20;
             Pending = new CancellationTokenSource(TimeSpan.FromSeconds(25));
             _ = Load(state, key, title, artist, album, Pending.Token);
         }
@@ -58,7 +58,14 @@ namespace LyricBridge
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd("TidalRoom/2.0");
             using var response = await Http.SendAsync(request, token); response.EnsureSuccessStatusCode();
-            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+            var text = await response.Content.ReadAsStringAsync(token);
+            var document = JsonDocument.Parse(text);
+            // 网易云以 HTTP 200 返回 {"code":405,"msg":"操作频繁"} / {"code":-462,...}，
+            // 必须当成失败重试，否则会被缓存成“没有专辑目录”。
+            if (document.RootElement.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.Number
+                && code.TryGetInt32(out var value) && value != 200)
+            { document.Dispose(); throw new InvalidOperationException("provider code " + value); }
+            return document;
         }
         public static async Task<AlbumInfo> Find(string title, string artist, string album, CancellationToken token)
         {
@@ -80,7 +87,8 @@ namespace LyricBridge
         }
         private static async Task<AlbumInfo> Netease(string title, string artist, string album, CancellationToken token)
         {
-            using var search = await Get("https://music.163.com/api/search/get/web?type=10&limit=8&s=" + Uri.EscapeDataString(album + " " + artist), token);
+            // 带 /web 的搜索接口会被随机限流（405），不带 /web 的同一接口仍然可用。
+            using var search = await Get("https://music.163.com/api/search/get?s=" + Uri.EscapeDataString(album + " " + artist) + "&type=10&limit=8", token);
             if (!search.RootElement.TryGetProperty("result", out var result) || !result.TryGetProperty("albums", out var albums) || albums.ValueKind != JsonValueKind.Array) return null;
             foreach (var candidate in albums.EnumerateArray().Take(8))
             {
@@ -88,7 +96,8 @@ namespace LyricBridge
                 if (singer.Length == 0 && candidate.TryGetProperty("artist", out var ar)) singer = Text(ar, "name");
                 if (LyricLoader.Norm(name) != LyricLoader.Norm(album) || !ArtistMatches(singer, artist)) continue;
                 double id = Num(candidate, "id"); if (id <= 0) continue;
-                using var detail = await Get("https://music.163.com/api/album/" + id.ToString("0", System.Globalization.CultureInfo.InvariantCulture), token);
+                // /api/album 会随机返回 -462 验证码；/api/v1/album 同样的数据没有验证。
+                using var detail = await Get("https://music.163.com/api/v1/album/" + id.ToString("0", System.Globalization.CultureInfo.InvariantCulture), token);
                 JsonElement songs;
                 if (!detail.RootElement.TryGetProperty("songs", out songs) && !(detail.RootElement.TryGetProperty("album", out var al) && al.TryGetProperty("songs", out songs))) continue;
                 if (songs.ValueKind != JsonValueKind.Array) continue;

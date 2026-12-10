@@ -43,7 +43,7 @@ namespace LyricBridge
                 return;
             }
             if (PlayState.Now < RetryAt) return;
-            RetryAt = PlayState.Now + 600;
+            RetryAt = PlayState.Now + 20;
             Pending?.Dispose(); Pending = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             _ = Load(state, artist, key, Pending.Token);
         }
@@ -63,7 +63,13 @@ namespace LyricBridge
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd("TidalRoom/2.0");
             using var response = await Http.SendAsync(request, token); response.EnsureSuccessStatusCode();
-            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+            var text = await response.Content.ReadAsStringAsync(token);
+            var document = JsonDocument.Parse(text);
+            // HTTP 200 也可能是 {"code":405,"msg":"操作频繁"}，按失败重试而不是当成空目录。
+            if (document.RootElement.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.Number
+                && code.TryGetInt32(out var value) && value != 200)
+            { document.Dispose(); throw new InvalidOperationException("provider code " + value); }
+            return document;
         }
         public static async Task<ArtistInfo> Find(string artist, CancellationToken token)
         {
@@ -83,7 +89,7 @@ namespace LyricBridge
         }
         private static async Task<ArtistInfo> Netease(string credit, string name, CancellationToken token)
         {
-            using var search = await Get("https://music.163.com/api/search/get/web?type=100&limit=8&s=" + Uri.EscapeDataString(name), token);
+            using var search = await Get("https://music.163.com/api/search/get?s=" + Uri.EscapeDataString(name) + "&type=100&limit=8", token);
             if (!search.RootElement.TryGetProperty("result", out var result) || !result.TryGetProperty("artists", out var artists) || artists.ValueKind != JsonValueKind.Array) return null;
             foreach (var artist in artists.EnumerateArray().Where(a => SameArtist(Text(a, "name"), name)))
             {
