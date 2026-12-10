@@ -111,8 +111,42 @@ namespace LyricBridge
                 var data = new AlbumInfo(name, singer, "网易云音乐", tracks);
                 if (Matches(data, title, artist, album)) return data;
             }
+            // 合辑（群星 / Various Artists）常常在专辑名搜索里排不进前 8：查询词里带着
+            // 曲目歌手，而专辑署名是"群星"。改成先用这首歌反查它所属的专辑。
+            return await NeteaseBySong(title, artist, album, token);
+        }
+        private static async Task<AlbumInfo> NeteaseBySong(string title, string artist, string album, CancellationToken token)
+        {
+            using var search = await Get("https://music.163.com/api/search/get?s="
+                + Uri.EscapeDataString(title + " " + artist) + "&type=1&limit=10", token);
+            if (!search.RootElement.TryGetProperty("result", out var result) || !result.TryGetProperty("songs", out var songs) || songs.ValueKind != JsonValueKind.Array) return null;
+            foreach (var song in songs.EnumerateArray().Take(10))
+            {
+                if (LyricLoader.Norm(Text(song, "name")) != LyricLoader.Norm(title)) continue;
+                string credit = Artists(song, "artists") is var a && a.Length > 0 ? a : Artists(song, "ar");
+                if (!ArtistMatches(credit, artist)) continue;
+                if (!song.TryGetProperty("album", out var release)) continue;
+                string name = Text(release, "name");
+                double id = Num(release, "id");
+                if (id <= 0 || !MatchesRelease(name, album)) continue;
+                using var detail = await Get("https://music.163.com/api/v1/album/" + id.ToString("0", System.Globalization.CultureInfo.InvariantCulture), token);
+                JsonElement list;
+                if (!detail.RootElement.TryGetProperty("songs", out list) && !(detail.RootElement.TryGetProperty("album", out var al) && al.TryGetProperty("songs", out list))) continue;
+                if (list.ValueKind != JsonValueKind.Array) continue;
+                var tracks = list.EnumerateArray().Take(100).Select((s, i) => new AlbumTrack(i + 1, Text(s, "name"), Artists(s, "artists") is var t && t.Length > 0 ? t : Artists(s, "ar"), Math.Max(Num(s, "duration"), Num(s, "dt")) / 1000)).ToArray();
+                string credited = credit;
+                if (detail.RootElement.TryGetProperty("album", out var meta))
+                {
+                    string who = Artists(meta, "artists");
+                    if (who.Length == 0) who = Text(meta, "artist");
+                    if (who.Length > 0) credited = who;
+                }
+                var data = new AlbumInfo(name.Length > 0 ? name : album, credited, "网易云音乐", tracks);
+                if (Matches(data, title, artist, album)) return data;
+            }
             return null;
         }
+        private static bool MatchesRelease(string name, string album) => LyricLoader.Norm(name) == LyricLoader.Norm(album);
         private static async Task<AlbumInfo> ITunes(string title, string artist, string album, CancellationToken token)
         {
             using var search = await Get("https://itunes.apple.com/search?entity=album&limit=8&term=" + Uri.EscapeDataString(album + " " + artist), token);
