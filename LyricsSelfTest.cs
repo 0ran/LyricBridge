@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -164,6 +165,27 @@ namespace LyricBridge
             Check(plain.Ok && !plain.Synced && plain.Lines.Count == 0, "plain lyrics never get fabricated timestamps");
             var translated = LyricLoader.FromText("[00:01]Hello", "local", "[00:01]你好");
             Check(translated.Lines[0].Text == "Hello\n你好", "provider translation merged");
+            string Encoded(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+            LyricDoc QqFixture(long id, int crypt, string trans)
+            {
+                using var response = JsonDocument.Parse(JsonSerializer.Serialize(new {
+                    code = 0, req_0 = new { code = 0, data = new {
+                        songID = id, crypt, lyric = Encoded("[00:01]Hello"), trans
+                    } }
+                }));
+                return LyricLoader.ParseQqLyrics(response.RootElement, 123);
+            }
+            var bilingual = QqFixture(123, 0, Encoded("[00:01]你好"));
+            Check(bilingual.Source == "qq" && bilingual.Synced && bilingual.Lines.Single().Text == "Hello\n你好", "QQ UTF-8 bilingual lyrics");
+            Check(QqFixture(123, 0, "").Lines.Single().Text == "Hello" && QqFixture(123, 0, "???").Lines.Single().Text == "Hello",
+                "QQ keeps original if translation is missing or invalid");
+            foreach (var pair in new[] { (id: 124, crypt: 0), (id: 123, crypt: 1) })
+            {
+                bool refused = false;
+                try { QqFixture(pair.id, pair.crypt, ""); }
+                catch (InvalidDataException) { refused = true; }
+                Check(refused, "QQ rejects mismatched or encrypted lyrics");
+            }
             var state = new PlayState(); state.Reset("A", "test", "A", "test", "album");
             long old = state.LyricRevision;
             var cancel = state.LyricCancel = new CancellationTokenSource();

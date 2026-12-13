@@ -18,6 +18,7 @@ namespace LyricBridge
     {
         public string Id = Guid.NewGuid().ToString("N");
         public string Source = "", RemoteId = "", AccessKey = "";
+        public long QqSongId;
         public string Title = "", Artist = "", Album = "";
         public double Duration, Score;
         public LyricDoc Document;
@@ -370,7 +371,8 @@ namespace LyricBridge
             {
                 using var json = await Get("https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&p=1&n=10&w=" + query, token);
                 foreach (var e in json.RootElement.GetProperty("data").GetProperty("song").GetProperty("list").EnumerateArray().Take(10))
-                    result.Add(new LyricCandidate { Source = source, RemoteId = Str(e, "songmid"), Title = Str(e, "songname"), Artist = Artists(e, "singer"), Album = Str(e, "albumname"), Duration = Num(e, "interval") });
+                    result.Add(new LyricCandidate { Source = source, RemoteId = Str(e, "songmid"), QqSongId = (long)Num(e, "songid"),
+                        Title = Str(e, "songname"), Artist = Artists(e, "singer"), Album = Str(e, "albumname"), Duration = Num(e, "interval") });
             }
             else
             {
@@ -379,6 +381,51 @@ namespace LyricBridge
                     result.Add(new LyricCandidate { Source = source, RemoteId = Str(e, "id"), AccessKey = Str(e, "accesskey"), Title = Str(e, "song"), Artist = Str(e, "singer"), Duration = Num(e, "duration") / 1000 });
             }
             return result;
+        }
+
+        internal static LyricDoc ParseQqLyrics(JsonElement root, long songId)
+        {
+            var request = root.GetProperty("req_0");
+            var data = request.GetProperty("data");
+            if (root.GetProperty("code").GetInt32() != 0 || request.GetProperty("code").GetInt32() != 0
+                || data.GetProperty("crypt").GetInt32() != 0 || data.GetProperty("songID").GetInt64() != songId)
+                throw new InvalidDataException("QQ 音乐未返回对应歌曲的明文歌词");
+
+            static string Decode(string text) => Encoding.UTF8.GetString(Convert.FromBase64String(text));
+            var original = Decode(Str(data, "lyric"));
+            string translation = "";
+            try { translation = Decode(Str(data, "trans")); }
+            catch (FormatException) { /* 译文损坏时保留原文。 */ }
+            return FromText(original, "qq", translation);
+        }
+
+        private static async Task<LyricDoc> FetchQqAsync(LyricCandidate c, CancellationToken token)
+        {
+            // 搜索同时提供 songid 和 songmid。优先取包含译文的版本，保留旧接口作回退。
+            if (c.QqSongId > 0)
+            {
+                var request = new {
+                    comm = new { ct = 24, cv = 4747474 },
+                    req_0 = new { module = "music.musichallSong.PlayLyricInfo", method = "GetPlayLyricInfo",
+                        param = new { songID = c.QqSongId, crypt = 0, trans = 1, qrc = 0 } }
+                };
+                try
+                {
+                    using var json = await Get("https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=" + Esc(JsonSerializer.Serialize(request)), token);
+                    var doc = ParseQqLyrics(json.RootElement, c.QqSongId);
+                    if (doc.Ok) return doc;
+                }
+                catch (Exception ex) when (!token.IsCancellationRequested && c.RemoteId.Length > 0 &&
+                    ex is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException
+                        or KeyNotFoundException or InvalidOperationException or FormatException)
+                {
+                    // 部分曲目仅在旧接口提供歌词。
+                }
+            }
+            token.ThrowIfCancellationRequested();
+            if (c.RemoteId.Length == 0) throw new InvalidDataException("QQ 音乐缺少歌曲标识");
+            using var legacy = await Get("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1&songmid=" + Esc(c.RemoteId), token);
+            return FromText(Str(legacy.RootElement, "lyric"), c.Source, Str(legacy.RootElement, "trans"));
         }
 
         public static async Task<LyricDoc> FetchAsync(LyricCandidate c, CancellationToken token)
@@ -391,11 +438,7 @@ namespace LyricBridge
                 doc = FromText(e.TryGetProperty("lrc", out var l) ? Str(l, "lyric") : "", c.Source, e.TryGetProperty("tlyric", out var t) ? Str(t, "lyric") : "");
                 doc.Instrumental = e.TryGetProperty("nolyric", out var no) && no.ValueKind == JsonValueKind.True;
             }
-            if (doc == null && c.Source == "qq")
-            {
-                using var json = await Get("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1&songmid=" + Esc(c.RemoteId), token);
-                doc = FromText(Str(json.RootElement, "lyric"), c.Source, Str(json.RootElement, "trans"));
-            }
+            if (doc == null && c.Source == "qq") doc = await FetchQqAsync(c, token);
             if (doc == null && c.Source == "kugou")
             {
                 using var json = await Get("https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id=" + Esc(c.RemoteId) + "&accesskey=" + Esc(c.AccessKey), token);
