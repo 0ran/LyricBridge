@@ -78,9 +78,11 @@
 "tray_balloon_text": "Nhấp chuột phải vào biểu tượng để chọn nguồn lời hoặc mở trang thử nghiệm.",
 "tray_save_failed": "Không lưu được cài đặt lời bài hát.\n{error}",
 "about_title": "Nguồn lời bài hát",
-"about_body": "Tự động (mặc định)\nTìm đồng thời trên NetEase Cloud Music, QQ Music và LRCLIB rồi đối chiếu lời theo tên, ca sĩ, album và thời lượng.\n\nNetEase Cloud Music　chỉ tìm trên NetEase Cloud Music.\nQQ Music　chỉ tìm trên QQ Music.\nLRCLIB　chỉ tìm trên thư viện mở LRCLIB.\n\nSpotify\nTidal Lyrics có thể bám theo tiến trình phát của Spotify. API công khai của Spotify không cung cấp nội dung lời, nên khi phát sẽ dùng các nguồn ở trên.\n\nApple Music\nTidal Lyrics có thể bám theo tiến trình phát của Apple Music. API công khai của Apple chỉ cho biết có lời hay không — không có nội dung hay mốc thời gian — nên cũng dùng các nguồn ở trên.",
+"about_body": "Tự động (mặc định)\nTìm đồng thời trên NetEase Cloud Music, QQ Music và Kugou Music / Soda Music (β) / LRCLIB rồi đối chiếu lời theo tên, ca sĩ, album và thời lượng.\n\nNetEase Cloud Music　chỉ tìm trên NetEase Cloud Music.\nQQ Music　chỉ tìm trên QQ Music.\nLRCLIB　chỉ tìm trên thư viện mở LRCLIB.\n\nSpotify\nTidal Lyrics có thể bám theo tiến trình phát của Spotify. API công khai của Spotify không cung cấp nội dung lời, nên khi phát sẽ dùng các nguồn ở trên.\n\nApple Music\nTidal Lyrics có thể bám theo tiến trình phát của Apple Music. API công khai của Apple chỉ cho biết có lời hay không — không có nội dung hay mốc thời gian — nên cũng dùng các nguồn ở trên.",
 "err_online_off": "Hãy bật tìm kiếm trực tuyến trước",
 "err_settings_changed": "Cài đặt lời đã thay đổi; hãy tìm lại",
 "err_fixed_source": "Nguồn lời đã được cố định; hãy tìm lại trên nền tảng đã chọn",
-"note_online_off": "Tìm kiếm trực tuyến đang tắt; bạn có thể nhập lời cục bộ"
+"note_online_off": "Tìm kiếm trực tuyến đang tắt; bạn có thể nhập lời cục bộ",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

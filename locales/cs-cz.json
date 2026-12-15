@@ -78,9 +78,11 @@
 "tray_balloon_text": "Klikněte pravým tlačítkem na ikonu a vyberte zdroj textů nebo otevřete testovací stránku.",
 "tray_save_failed": "Nastavení textů se nepodařilo uložit.\n{error}",
 "about_title": "Zdroje textů",
-"about_body": "Automaticky (výchozí)\nProhledává NetEase Cloud Music, QQ Music a LRCLIB a porovnává texty podle názvu, interpreta, alba a délky.\n\nNetEase Cloud Music　prohledává jen NetEase Cloud Music.\nQQ Music　prohledává jen QQ Music.\nLRCLIB　prohledává jen otevřenou knihovnu LRCLIB.\n\nSpotify\nTidal Lyrics umí sledovat přehrávání Spotify. Veřejné API Spotify neposkytuje text písně, proto se při přehrávání používají výše uvedené zdroje.\n\nApple Music\nTidal Lyrics umí sledovat přehrávání Apple Music. Veřejné API Apple sděluje jen to, zda text existuje — bez textu a časové osy — proto se výše uvedené zdroje používají i zde.",
+"about_body": "Automaticky (výchozí)\nProhledává NetEase Cloud Music, QQ Music a Kugou Music / Soda Music (β) / LRCLIB a porovnává texty podle názvu, interpreta, alba a délky.\n\nNetEase Cloud Music　prohledává jen NetEase Cloud Music.\nQQ Music　prohledává jen QQ Music.\nLRCLIB　prohledává jen otevřenou knihovnu LRCLIB.\n\nSpotify\nTidal Lyrics umí sledovat přehrávání Spotify. Veřejné API Spotify neposkytuje text písně, proto se při přehrávání používají výše uvedené zdroje.\n\nApple Music\nTidal Lyrics umí sledovat přehrávání Apple Music. Veřejné API Apple sděluje jen to, zda text existuje — bez textu a časové osy — proto se výše uvedené zdroje používají i zde.",
 "err_online_off": "Nejprve zapněte online hledání",
 "err_settings_changed": "Nastavení textů se změnilo; hledejte znovu",
 "err_fixed_source": "Zdroj textů je pevně daný; hledejte znovu na zvolené platformě",
-"note_online_off": "Online hledání je vypnuté; můžete importovat místní text"
+"note_online_off": "Online hledání je vypnuté; můžete importovat místní text",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

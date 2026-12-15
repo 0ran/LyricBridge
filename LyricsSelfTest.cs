@@ -14,6 +14,25 @@ namespace LyricBridge
         {
             int checks = 0;
             void Check(bool ok, string name) { if (!ok) throw new Exception("FAIL: " + name); checks++; }
+            using (var busy = Program.Bind(new[] { 0 }))
+            {
+                int port = ((System.Net.IPEndPoint)busy.LocalEndpoint).Port;
+                using var alternate = Program.Bind(new[] { port, 0 });
+                Check(alternate != null && ((System.Net.IPEndPoint)alternate.LocalEndpoint).Port != port,
+                    "a busy port must not be mistaken for another LyricBridge");
+            }
+            Check(LyricLoader.Score("Hello", "Adele", "Hello（你好）", "Adele", 295, 296) >= .84
+                && LyricLoader.Score("Hello", "Adele", "Hello（你好）", "Adele", 295, 0) == 0
+                && LyricLoader.Score("Hello", "Adele", "Hello（现场版）", "Adele", 295, 295) == 0, "translated title needs corroboration");
+            Check(LyricLoader.Score("起风了", "冯沁苑(买辣椒也用券)", "起风了", "买辣椒也用券", 325, 325) >= .84
+                && LyricLoader.CreditScore("Adele", "Adele Tribute") == 0, "artist alias and unrelated substring");
+            using (var search = JsonDocument.Parse("""{"status_code":0,"result_groups":[{"data":[{"entity":{"track":{"id":7312345678901234567,"name":"Song","artists":[{"name":"Singer"}],"duration":180000}}}]}]}"""))
+            using (var detail = JsonDocument.Parse("""{"status_code":0,"track":{"id":7312345678901234567},"lyric":{"content":"[00:01]line"}}"""))
+            {
+                var candidate = LyricLoader.ParseSodaSearch(search.RootElement).Single();
+                Check(candidate.RemoteId == "7312345678901234567" && candidate.Duration == 180 &&
+                    LyricLoader.ParseSodaLyrics(detail.RootElement, candidate.RemoteId).Synced, "Soda track IDs keep full precision");
+            }
             Check(Watcher.MatchesPlayer("Tencent.QQMusic", "QQMusic.exe")
                 && Watcher.MatchesPlayer("AppleInc.AppleMusicWin_test!App", "AppleMusic.exe")
                 && !Watcher.MatchesPlayer("cloudmusic.exe", "QQMusic.exe"), "static player choices match Windows session identities");
@@ -238,7 +257,7 @@ namespace LyricBridge
             using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(50));
             string album = Program.Argument("--album"), sourceFilter = Program.Argument("--source"), player = Program.Argument("--player");
             var (candidates, trace) = await LyricLoader.SearchAsync(title, artist, duration, cancel.Token, album, sourceFilter, LyricLoader.AllowsShortPlayback(player));
-            var results = await Task.WhenAll(new[] { "lrclib", "netease", "qq", "kugou" }.Select(async source =>
+            var results = await Task.WhenAll(LyricLoader.Sources.Select(async source =>
             {
                 var c = candidates.FirstOrDefault(x => x.Source == source);
                 try

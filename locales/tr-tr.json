@@ -78,9 +78,11 @@
 "tray_balloon_text": "Şarkı sözü kaynağı seçmek veya test sayfasını açmak için simgeye sağ tıklayın.",
 "tray_save_failed": "Şarkı sözü ayarları kaydedilemedi.\n{error}",
 "about_title": "Şarkı sözü kaynakları",
-"about_body": "Otomatik (varsayılan)\nNetEase Cloud Music, QQ Music ve LRCLIB'i birlikte arar; sözleri başlık, sanatçı, albüm ve süreye göre eşleştirir.\n\nNetEase Cloud Music　yalnızca NetEase Cloud Music'i arar.\nQQ Music　yalnızca QQ Music'i arar.\nLRCLIB　yalnızca açık LRCLIB kütüphanesini arar.\n\nSpotify\nTidal Lyrics, Spotify oynatımını izleyebilir. Spotify'ın genel API'si şarkı sözü metni vermediği için oynatma sırasında yukarıdaki kaynaklar kullanılır.\n\nApple Music\nTidal Lyrics, Apple Music oynatımını izleyebilir. Apple'ın genel API'si yalnızca söz olup olmadığını bildirir — metin veya zaman çizelgesi vermez — bu yüzden o zaman da yukarıdaki kaynaklar kullanılır.",
+"about_body": "Otomatik (varsayılan)\nNetEase Cloud Music, QQ Music ve Kugou Music / Soda Music (β) / LRCLIB'i birlikte arar; sözleri başlık, sanatçı, albüm ve süreye göre eşleştirir.\n\nNetEase Cloud Music　yalnızca NetEase Cloud Music'i arar.\nQQ Music　yalnızca QQ Music'i arar.\nLRCLIB　yalnızca açık LRCLIB kütüphanesini arar.\n\nSpotify\nTidal Lyrics, Spotify oynatımını izleyebilir. Spotify'ın genel API'si şarkı sözü metni vermediği için oynatma sırasında yukarıdaki kaynaklar kullanılır.\n\nApple Music\nTidal Lyrics, Apple Music oynatımını izleyebilir. Apple'ın genel API'si yalnızca söz olup olmadığını bildirir — metin veya zaman çizelgesi vermez — bu yüzden o zaman da yukarıdaki kaynaklar kullanılır.",
 "err_online_off": "Önce çevrimiçi aramayı açın",
 "err_settings_changed": "Şarkı sözü ayarları değişti; yeniden arayın",
 "err_fixed_source": "Bir şarkı sözü kaynağı sabit; seçilen platformda yeniden arayın",
-"note_online_off": "Çevrimiçi arama kapalı; yerel söz içe aktarabilirsiniz"
+"note_online_off": "Çevrimiçi arama kapalı; yerel söz içe aktarabilirsiniz",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

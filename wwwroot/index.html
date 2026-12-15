@@ -38,6 +38,8 @@
 <option value="">全部音源（默认）</option>
 <option value="netease">网易云音乐</option>
 <option value="qq">QQ 音乐</option>
+<option value="kugou">酷狗音乐</option>
+<option value="soda">汽水音乐</option>
 <option value="lrclib">开放歌词库（LRCLIB）</option>
 </select>
 </div>
@@ -76,7 +78,7 @@ function tx(key,values){
   return values?String(raw).replace(/\{(\w+)\}/g,(match,name)=>name in values?String(values[name]):match):String(raw);
 }
 function setText(node,key,values){const text=tx(key,values);if(text!=null)node.textContent=text}
-const nameKeys={spotify:'brand_spotify',apple:'brand_apple',lrclib:'brand_lrclib',netease:'brand_netease',qq:'brand_qq',kugou:'brand_kugou',local:'name_local',none:'name_none',searching:'name_searching','local-only':'name_local_only',error:'name_error'};
+const nameKeys={spotify:'brand_spotify',apple:'brand_apple',lrclib:'brand_lrclib',netease:'brand_netease',qq:'brand_qq',kugou:'brand_kugou',soda:'brand_soda',local:'name_local',none:'name_none',searching:'name_searching','local-only':'name_local_only',error:'name_error'};
 const sourceName=key=>{if(!key)return '';const label=tx(nameKeys[key]);return label==null?key:label};
 const playbackNames={Playing:'pb_playing',Paused:'pb_paused',Stopped:'pb_stopped',Closed:'pb_closed',Opened:'pb_opened',Changing:'pb_changing',AudioSessionStateActive:'pb_active',AudioSessionStateInactive:'pb_inactive',AudioSessionStateExpired:'pb_expired'};
 const playbackName=key=>{if(!key)return '';const label=tx(playbackNames[key]);return label==null?key:label};
@@ -84,7 +86,7 @@ function applyStatic(){
   for(const node of document.querySelectorAll('[data-i18n]'))setText(node,node.dataset.i18n);
   for(const node of document.querySelectorAll('[data-i18n-ph]')){const text=tx(node.dataset.i18nPh);if(text!=null)node.placeholder=text}
   for(const node of document.querySelectorAll('[data-i18n-aria]')){const text=tx(node.dataset.i18nAria);if(text!=null)node.setAttribute('aria-label',text)}
-  const providerKeys={'':'provider_all',netease:'brand_netease',qq:'brand_qq',lrclib:'brand_lrclib'};
+  const providerKeys={'':'provider_all',netease:'brand_netease',qq:'brand_qq',kugou:'brand_kugou',soda:'brand_soda',lrclib:'brand_lrclib'};
   for(const option of document.querySelectorAll('#lyric-provider option')){const text=tx(providerKeys[option.value]);if(text!=null)option.textContent=text}
   const title=tx('app_name');
   if(title)document.title=title+' · TIDAL LYRICS';
@@ -109,7 +111,7 @@ async function setLanguage(code){
 function playerLabel(id,name){if(!id)return tx('player_unknown')??'未识别';return name&&name!==id?name:(tx('player_other')??'其他播放器（名称未识别）')}
 function readableTrace(trace){
   return (trace||[]).map(line=>{
-    line=String(line).replace(/^(lrclib|netease|qq|kugou)(?=[：:\s])/,s=>sourceName(s));
+    line=String(line).replace(/^(lrclib|netease|qq|kugou|soda)(?=[：:\s])/,s=>sourceName(s));
     line=line.replace(/：\s*(\d+) 个候选$/,(_,n)=>Number(n)?(tx('trace_found',{count:n})??line):(tx('trace_none')??line));
     line=line.replace(/：自动匹配 (\d+) 个；最佳候选「(.*?)」 \/ (.*?) \/ ([\d.]+) 秒 \/ 得分 ([\d.]+)/,(_,n,title,artist,seconds,score)=>tx('trace_match',{count:n,title,artist:artist||(tx('trace_artist_missing')??''),seconds,score:Math.round(Number(score)*100)})??line);
     return line;
@@ -151,7 +153,7 @@ function message(text,error=false){$('message').textContent=text;$('message').cl
 function send(cmd,extra={}){if(ws?.readyState!==1){message(tx('msg_service_down')??'',true);return ''}const requestId=String(++requestSerial);ws.send(JSON.stringify({cmd,requestId,key:frame?.key,revision:frame?.revision,...extra}));return requestId}
 function connect(){
 let lastFixedSource='';
-ws=new WebSocket(`ws://${location.host||'127.0.0.1:8765'}`);
+ws=new WebSocket(`ws://${location.host}`, 'tidal-lyrics');
 ws.onopen=()=>{setText($('connection'),'conn_connected');$('diagnostics-refresh').disabled=false};
 ws.onclose=()=>{
   setText($('connection'),'conn_lost');

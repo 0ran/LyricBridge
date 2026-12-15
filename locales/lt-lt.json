@@ -78,9 +78,11 @@
 "tray_balloon_text": "Dešiniuoju pelės klavišu spustelėkite piktogramą, kad pasirinktumėte žodžių šaltinį arba atidarytumėte bandomąjį puslapį.",
 "tray_save_failed": "Nepavyko išsaugoti žodžių nustatymų.\n{error}",
 "about_title": "Žodžių šaltiniai",
-"about_body": "Automatiškai (numatytasis)\nVienu metu ieško NetEase Cloud Music, QQ Music ir LRCLIB ir lygina žodžius pagal pavadinimą, atlikėją, albumą ir trukmę.\n\nNetEase Cloud Music　ieško tik NetEase Cloud Music.\nQQ Music　ieško tik QQ Music.\nLRCLIB　ieško tik atviroje LRCLIB bibliotekoje.\n\nSpotify\nTidal Lyrics gali sekti Spotify atkūrimą. Spotify viešoji API nepateikia dainos teksto, todėl atkūrimo metu naudojami aukščiau nurodyti šaltiniai.\n\nApple Music\nTidal Lyrics gali sekti Apple Music atkūrimą. Apple viešoji API nurodo tik ar žodžiai yra — be teksto ir laiko juostos — todėl aukščiau nurodyti šaltiniai naudojami ir tada.",
+"about_body": "Automatiškai (numatytasis)\nVienu metu ieško NetEase Cloud Music, QQ Music ir Kugou Music / Soda Music (β) / LRCLIB ir lygina žodžius pagal pavadinimą, atlikėją, albumą ir trukmę.\n\nNetEase Cloud Music　ieško tik NetEase Cloud Music.\nQQ Music　ieško tik QQ Music.\nLRCLIB　ieško tik atviroje LRCLIB bibliotekoje.\n\nSpotify\nTidal Lyrics gali sekti Spotify atkūrimą. Spotify viešoji API nepateikia dainos teksto, todėl atkūrimo metu naudojami aukščiau nurodyti šaltiniai.\n\nApple Music\nTidal Lyrics gali sekti Apple Music atkūrimą. Apple viešoji API nurodo tik ar žodžiai yra — be teksto ir laiko juostos — todėl aukščiau nurodyti šaltiniai naudojami ir tada.",
 "err_online_off": "Pirmiausia įjunkite internetinę paiešką",
 "err_settings_changed": "Žodžių nustatymai pasikeitė; ieškokite dar kartą",
 "err_fixed_source": "Žodžių šaltinis užfiksuotas; ieškokite dar kartą pasirinktoje platformoje",
-"note_online_off": "Internetinė paieška išjungta; galite importuoti vietinius žodžius"
+"note_online_off": "Internetinė paieška išjungta; galite importuoti vietinius žodžius",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

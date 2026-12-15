@@ -78,9 +78,11 @@
 "tray_balloon_text": "לחצו ימני על הסמל כדי לבחור מקור מילים או לפתוח את עמוד הבדיקה.",
 "tray_save_failed": "לא ניתן היה לשמור את הגדרות המילים.\n{error}",
 "about_title": "מקורות מילים",
-"about_body": "אוטומטי (ברירת מחדל)\nמחפש ב-NetEase Cloud Music,‏ QQ Music ו-LRCLIB ומתאים מילים לפי שם, אמן, אלבום ומשך.\n\nNetEase Cloud Music　מחפש רק ב-NetEase Cloud Music.\nQQ Music　מחפש רק ב-QQ Music.\nLRCLIB　מחפש רק בספרייה הפתוחה LRCLIB.\n\nSpotify\nTidal Lyrics יכול לעקוב אחרי הנגינה ב-Spotify. ה-API הציבורי של Spotify אינו מספק את טקסט השיר, ולכן בזמן הנגינה משתמשים במקורות שלמעלה.\n\nApple Music\nTidal Lyrics יכול לעקוב אחרי הנגינה ב-Apple Music. ה-API הציבורי של Apple מדווח רק אם קיימות מילים — בלי טקסט או ציר זמן — ולכן גם אז משתמשים במקורות שלמעלה.",
+"about_body": "אוטומטי (ברירת מחדל)\nמחפש ב-NetEase Cloud Music,‏ QQ Music ו-Kugou Music / Soda Music (β) / LRCLIB ומתאים מילים לפי שם, אמן, אלבום ומשך.\n\nNetEase Cloud Music　מחפש רק ב-NetEase Cloud Music.\nQQ Music　מחפש רק ב-QQ Music.\nLRCLIB　מחפש רק בספרייה הפתוחה LRCLIB.\n\nSpotify\nTidal Lyrics יכול לעקוב אחרי הנגינה ב-Spotify. ה-API הציבורי של Spotify אינו מספק את טקסט השיר, ולכן בזמן הנגינה משתמשים במקורות שלמעלה.\n\nApple Music\nTidal Lyrics יכול לעקוב אחרי הנגינה ב-Apple Music. ה-API הציבורי של Apple מדווח רק אם קיימות מילים — בלי טקסט או ציר זמן — ולכן גם אז משתמשים במקורות שלמעלה.",
 "err_online_off": "יש להפעיל תחילה חיפוש מקוון",
 "err_settings_changed": "הגדרות המילים השתנו; חפשו שוב",
 "err_fixed_source": "מקור המילים קבוע; חפשו שוב בפלטפורמה שנבחרה",
-"note_online_off": "החיפוש המקוון כבוי; אפשר לייבא מילים מקומיות"
+"note_online_off": "החיפוש המקוון כבוי; אפשר לייבא מילים מקומיות",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

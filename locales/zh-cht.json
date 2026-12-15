@@ -78,9 +78,11 @@
 "tray_balloon_text": "右鍵點擊圖示可選擇歌詞來源或開啟網頁預覽測試。",
 "tray_save_failed": "無法儲存歌詞檢索設定。\n{error}",
 "about_title": "歌詞來源說明",
-"about_body": "自動檢索（預設）\n同時查詢網易雲音樂、QQ音樂和 LRCLIB，依歌名、歌手、專輯和時長比對歌詞。\n\n網易雲音樂　只查詢網易雲音樂的歌詞。\nQQ音樂　只查詢 QQ 音樂的歌詞。\nLRCLIB　只查詢 LRCLIB 開放歌詞庫的歌詞。\n\nSpotify\n潮汐歌詞可以跟隨 Spotify 的播放進度。Spotify 的公開介面未提供歌詞正文，播放時可用上面的歌詞來源比對。\n\nApple Music\n潮汐歌詞可以跟隨 Apple Music 的播放進度。Apple 的公開介面只提供「是否有歌詞」的標記，未提供歌詞正文或時間軸，播放時也可用上面的歌詞來源比對。",
+"about_body": "自動檢索（預設）\n同時查詢網易雲音樂、QQ音樂和 酷狗音樂 / 汽水音樂 (β) / LRCLIB，依歌名、歌手、專輯和時長比對歌詞。\n\n網易雲音樂　只查詢網易雲音樂的歌詞。\nQQ音樂　只查詢 QQ 音樂的歌詞。\nLRCLIB　只查詢 LRCLIB 開放歌詞庫的歌詞。\n\nSpotify\n潮汐歌詞可以跟隨 Spotify 的播放進度。Spotify 的公開介面未提供歌詞正文，播放時可用上面的歌詞來源比對。\n\nApple Music\n潮汐歌詞可以跟隨 Apple Music 的播放進度。Apple 的公開介面只提供「是否有歌詞」的標記，未提供歌詞正文或時間軸，播放時也可用上面的歌詞來源比對。",
 "err_online_off": "請先開啟線上檢索",
 "err_settings_changed": "歌詞檢索設定已變更，請重新搜尋",
 "err_fixed_source": "目前已固定歌詞來源，請重新搜尋所選平台",
-"note_online_off": "線上查詢已關閉，可匯入本地歌詞"
+"note_online_off": "線上查詢已關閉，可匯入本地歌詞",
+"brand_kugou": "酷狗音樂",
+"brand_soda": "汽水音樂 (β)"
 }

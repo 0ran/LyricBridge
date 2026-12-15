@@ -78,9 +78,11 @@
 "tray_balloon_text": "アイコンを右クリックすると、歌詞ソースの選択やテストページを開けます。",
 "tray_save_failed": "歌詞設定を保存できませんでした。\n{error}",
 "about_title": "歌詞ソースの説明",
-"about_body": "自動検索（デフォルト）\nNetEase Cloud Music、QQ Music、LRCLIB を同時に検索し、曲名・アーティスト・アルバム・長さで歌詞を照合します。\n\nNetEase Cloud Music　NetEase Cloud Music のみを検索します。\nQQ Music　QQ Music のみを検索します。\nLRCLIB　オープン歌詞ライブラリ LRCLIB のみを検索します。\n\nSpotify\n潮汐歌詞は Spotify の再生位置に追従できます。Spotify の公開 API は歌詞本文を提供しないため、再生中は上記の歌詞ソースで照合します。\n\nApple Music\n潮汐歌詞は Apple Music の再生位置に追従できます。Apple の公開 API は「歌詞があるか」のフラグのみで、本文やタイムラインは提供しないため、再生中は上記の歌詞ソースで照合します。",
+"about_body": "自動検索（デフォルト）\nNetEase Cloud Music、QQ Music、Kugou Music / Soda Music (β) / LRCLIB を同時に検索し、曲名・アーティスト・アルバム・長さで歌詞を照合します。\n\nNetEase Cloud Music　NetEase Cloud Music のみを検索します。\nQQ Music　QQ Music のみを検索します。\nLRCLIB　オープン歌詞ライブラリ LRCLIB のみを検索します。\n\nSpotify\n潮汐歌詞は Spotify の再生位置に追従できます。Spotify の公開 API は歌詞本文を提供しないため、再生中は上記の歌詞ソースで照合します。\n\nApple Music\n潮汐歌詞は Apple Music の再生位置に追従できます。Apple の公開 API は「歌詞があるか」のフラグのみで、本文やタイムラインは提供しないため、再生中は上記の歌詞ソースで照合します。",
 "err_online_off": "先にオンライン検索を有効にしてください",
 "err_settings_changed": "歌詞設定が変更されました。もう一度検索してください",
 "err_fixed_source": "歌詞ソースが固定されています。選択したプラットフォームで検索し直してください",
-"note_online_off": "オンライン検索はオフです。ローカル歌詞を読み込めます"
+"note_online_off": "オンライン検索はオフです。ローカル歌詞を読み込めます",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

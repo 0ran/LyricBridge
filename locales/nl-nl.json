@@ -78,9 +78,11 @@
 "tray_balloon_text": "Klik met de rechtermuisknop op het pictogram om een bron te kiezen of de testpagina te openen.",
 "tray_save_failed": "Kan de songtekstinstellingen niet opslaan.\n{error}",
 "about_title": "Songtekstbronnen",
-"about_body": "Automatisch (standaard)\nDoorzoekt NetEase Cloud Music, QQ Music en LRCLIB en vergelijkt songteksten op titel, artiest, album en duur.\n\nNetEase Cloud Music　doorzoekt alleen NetEase Cloud Music.\nQQ Music　doorzoekt alleen QQ Music.\nLRCLIB　doorzoekt alleen de open bibliotheek LRCLIB.\n\nSpotify\nTidal Lyrics volgt de weergave van Spotify. De openbare API van Spotify levert geen songtekst, dus tijdens het afspelen worden de bronnen hierboven gebruikt.\n\nApple Music\nTidal Lyrics volgt de weergave van Apple Music. De openbare API van Apple meldt alleen of er songtekst is — zonder tekst of tijdlijn — dus ook dan worden de bronnen hierboven gebruikt.",
+"about_body": "Automatisch (standaard)\nDoorzoekt NetEase Cloud Music, QQ Music en Kugou Music / Soda Music (β) / LRCLIB en vergelijkt songteksten op titel, artiest, album en duur.\n\nNetEase Cloud Music　doorzoekt alleen NetEase Cloud Music.\nQQ Music　doorzoekt alleen QQ Music.\nLRCLIB　doorzoekt alleen de open bibliotheek LRCLIB.\n\nSpotify\nTidal Lyrics volgt de weergave van Spotify. De openbare API van Spotify levert geen songtekst, dus tijdens het afspelen worden de bronnen hierboven gebruikt.\n\nApple Music\nTidal Lyrics volgt de weergave van Apple Music. De openbare API van Apple meldt alleen of er songtekst is — zonder tekst of tijdlijn — dus ook dan worden de bronnen hierboven gebruikt.",
 "err_online_off": "Schakel eerst online zoeken in",
 "err_settings_changed": "De songtekstinstellingen zijn gewijzigd; zoek opnieuw",
 "err_fixed_source": "Er is een vaste songtekstbron; zoek opnieuw op het gekozen platform",
-"note_online_off": "Online zoeken staat uit; je kunt lokale songtekst importeren"
+"note_online_off": "Online zoeken staat uit; je kunt lokale songtekst importeren",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

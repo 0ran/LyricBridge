@@ -78,9 +78,11 @@
 "tray_balloon_text": "Clic droit sur l'icône pour choisir une source de paroles ou ouvrir la page de test.",
 "tray_save_failed": "Impossible d'enregistrer les réglages de paroles.\n{error}",
 "about_title": "Sources de paroles",
-"about_body": "Automatique (par défaut)\nInterroge NetEase Cloud Music, QQ Music et LRCLIB et apparie les paroles par titre, artiste, album et durée.\n\nNetEase Cloud Music　interroge uniquement NetEase Cloud Music.\nQQ Music　interroge uniquement QQ Music.\nLRCLIB　interroge uniquement la bibliothèque ouverte LRCLIB.\n\nSpotify\nTidal Lyrics suit la lecture Spotify. L'API publique de Spotify ne fournit pas le texte des paroles : les sources ci-dessus sont utilisées pendant la lecture.\n\nApple Music\nTidal Lyrics suit la lecture Apple Music. L'API publique d'Apple indique seulement si des paroles existent — sans texte ni minutage —, les sources ci-dessus sont donc aussi utilisées.",
+"about_body": "Automatique (par défaut)\nInterroge NetEase Cloud Music, QQ Music et Kugou Music / Soda Music (β) / LRCLIB et apparie les paroles par titre, artiste, album et durée.\n\nNetEase Cloud Music　interroge uniquement NetEase Cloud Music.\nQQ Music　interroge uniquement QQ Music.\nLRCLIB　interroge uniquement la bibliothèque ouverte LRCLIB.\n\nSpotify\nTidal Lyrics suit la lecture Spotify. L'API publique de Spotify ne fournit pas le texte des paroles : les sources ci-dessus sont utilisées pendant la lecture.\n\nApple Music\nTidal Lyrics suit la lecture Apple Music. L'API publique d'Apple indique seulement si des paroles existent — sans texte ni minutage —, les sources ci-dessus sont donc aussi utilisées.",
 "err_online_off": "Activez d'abord la recherche en ligne",
 "err_settings_changed": "Les réglages de paroles ont changé ; relancez la recherche",
 "err_fixed_source": "Une source de paroles est fixée ; relancez la recherche sur la plateforme choisie",
-"note_online_off": "La recherche en ligne est désactivée ; vous pouvez importer des paroles locales"
+"note_online_off": "La recherche en ligne est désactivée ; vous pouvez importer des paroles locales",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

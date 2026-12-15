@@ -78,9 +78,11 @@
 "tray_balloon_text": "คลิกขวาที่ไอคอนเพื่อเลือกแหล่งเนื้อเพลงหรือเปิดหน้าทดสอบ",
 "tray_save_failed": "บันทึกการตั้งค่าเนื้อเพลงไม่สำเร็จ\n{error}",
 "about_title": "แหล่งเนื้อเพลง",
-"about_body": "อัตโนมัติ (ค่าเริ่มต้น)\nค้นหาใน NetEase Cloud Music, QQ Music และ LRCLIB พร้อมกัน แล้วจับคู่เนื้อเพลงจากชื่อเพลง ศิลปิน อัลบั้ม และความยาว\n\nNetEase Cloud Music　ค้นหาเฉพาะ NetEase Cloud Music\nQQ Music　ค้นหาเฉพาะ QQ Music\nLRCLIB　ค้นหาเฉพาะคลังเปิด LRCLIB\n\nSpotify\nTidal Lyrics ติดตามการเล่นของ Spotify ได้ API สาธารณะของ Spotify ไม่ให้เนื้อเพลง จึงใช้แหล่งด้านบนระหว่างเล่น\n\nApple Music\nTidal Lyrics ติดตามการเล่นของ Apple Music ได้ API สาธารณะของ Apple บอกเพียงว่ามีเนื้อเพลงหรือไม่ — ไม่มีเนื้อหาหรือไทม์ไลน์ — จึงใช้แหล่งด้านบนเช่นกัน",
+"about_body": "อัตโนมัติ (ค่าเริ่มต้น)\nค้นหาใน NetEase Cloud Music, QQ Music และ Kugou Music / Soda Music (β) / LRCLIB พร้อมกัน แล้วจับคู่เนื้อเพลงจากชื่อเพลง ศิลปิน อัลบั้ม และความยาว\n\nNetEase Cloud Music　ค้นหาเฉพาะ NetEase Cloud Music\nQQ Music　ค้นหาเฉพาะ QQ Music\nLRCLIB　ค้นหาเฉพาะคลังเปิด LRCLIB\n\nSpotify\nTidal Lyrics ติดตามการเล่นของ Spotify ได้ API สาธารณะของ Spotify ไม่ให้เนื้อเพลง จึงใช้แหล่งด้านบนระหว่างเล่น\n\nApple Music\nTidal Lyrics ติดตามการเล่นของ Apple Music ได้ API สาธารณะของ Apple บอกเพียงว่ามีเนื้อเพลงหรือไม่ — ไม่มีเนื้อหาหรือไทม์ไลน์ — จึงใช้แหล่งด้านบนเช่นกัน",
 "err_online_off": "เปิดการค้นหาออนไลน์ก่อน",
 "err_settings_changed": "การตั้งค่าเนื้อเพลงเปลี่ยนแล้ว ค้นหาอีกครั้ง",
 "err_fixed_source": "มีการกำหนดแหล่งเนื้อเพลงไว้แล้ว ค้นหาอีกครั้งบนแพลตฟอร์มที่เลือก",
-"note_online_off": "การค้นหาออนไลน์ปิดอยู่ นำเข้าเนื้อเพลงในเครื่องได้"
+"note_online_off": "การค้นหาออนไลน์ปิดอยู่ นำเข้าเนื้อเพลงในเครื่องได้",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

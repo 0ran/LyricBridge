@@ -78,9 +78,11 @@
 "tray_balloon_text": "Haz clic derecho en el icono para elegir la fuente de letras o abrir la página de prueba.",
 "tray_save_failed": "No se pudo guardar la configuración de letras.\n{error}",
 "about_title": "Fuentes de letras",
-"about_body": "Automático (predeterminado)\nConsulta NetEase Cloud Music, QQ Music y LRCLIB y empareja las letras por título, artista, álbum y duración.\n\nNetEase Cloud Music　solo consulta NetEase Cloud Music.\nQQ Music　solo consulta QQ Music.\nLRCLIB　solo consulta la biblioteca abierta LRCLIB.\n\nSpotify\nTidal Lyrics puede seguir la reproducción de Spotify. La API pública de Spotify no ofrece la letra, así que durante la reproducción se usan las fuentes anteriores.\n\nApple Music\nTidal Lyrics puede seguir la reproducción de Apple Music. La API pública de Apple solo indica si hay letra —sin texto ni línea de tiempo—, así que también se usan las fuentes anteriores.",
+"about_body": "Automático (predeterminado)\nConsulta NetEase Cloud Music, QQ Music y Kugou Music / Soda Music (β) / LRCLIB y empareja las letras por título, artista, álbum y duración.\n\nNetEase Cloud Music　solo consulta NetEase Cloud Music.\nQQ Music　solo consulta QQ Music.\nLRCLIB　solo consulta la biblioteca abierta LRCLIB.\n\nSpotify\nTidal Lyrics puede seguir la reproducción de Spotify. La API pública de Spotify no ofrece la letra, así que durante la reproducción se usan las fuentes anteriores.\n\nApple Music\nTidal Lyrics puede seguir la reproducción de Apple Music. La API pública de Apple solo indica si hay letra —sin texto ni línea de tiempo—, así que también se usan las fuentes anteriores.",
 "err_online_off": "Activa primero la búsqueda en línea",
 "err_settings_changed": "La configuración de letras cambió; vuelve a buscar",
 "err_fixed_source": "Hay una fuente de letras fijada; vuelve a buscar en la plataforma elegida",
-"note_online_off": "La búsqueda en línea está desactivada; puedes importar letras locales"
+"note_online_off": "La búsqueda en línea está desactivada; puedes importar letras locales",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

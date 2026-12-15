@@ -78,9 +78,11 @@
 "tray_balloon_text": "Z desnim klikom na ikono izberite vir besedil ali odprite testno stran.",
 "tray_save_failed": "Nastavitve besedil ni bilo mogoče shraniti.\n{error}",
 "about_title": "Viri besedil",
-"about_body": "Samodejno (privzeto)\nIšče po NetEase Cloud Music, QQ Music in LRCLIB ter primerja besedila po naslovu, izvajalcu, albumu in trajanju.\n\nNetEase Cloud Music　išče samo po NetEase Cloud Music.\nQQ Music　išče samo po QQ Music.\nLRCLIB　išče samo po odprti knjižnici LRCLIB.\n\nSpotify\nTidal Lyrics lahko sledi predvajanju v Spotifyju. Javni API Spotifyja ne ponuja besedila, zato se med predvajanjem uporabijo zgornji viri.\n\nApple Music\nTidal Lyrics lahko sledi predvajanju v Apple Music. Javni API Appla sporoči le, ali besedilo obstaja — brez besedila in časovnice — zato se tudi takrat uporabijo zgornji viri.",
+"about_body": "Samodejno (privzeto)\nIšče po NetEase Cloud Music, QQ Music in Kugou Music / Soda Music (β) / LRCLIB ter primerja besedila po naslovu, izvajalcu, albumu in trajanju.\n\nNetEase Cloud Music　išče samo po NetEase Cloud Music.\nQQ Music　išče samo po QQ Music.\nLRCLIB　išče samo po odprti knjižnici LRCLIB.\n\nSpotify\nTidal Lyrics lahko sledi predvajanju v Spotifyju. Javni API Spotifyja ne ponuja besedila, zato se med predvajanjem uporabijo zgornji viri.\n\nApple Music\nTidal Lyrics lahko sledi predvajanju v Apple Music. Javni API Appla sporoči le, ali besedilo obstaja — brez besedila in časovnice — zato se tudi takrat uporabijo zgornji viri.",
 "err_online_off": "Najprej vklopite spletno iskanje",
 "err_settings_changed": "Nastavitve besedil so se spremenile; poiščite znova",
 "err_fixed_source": "Vir besedil je določen; poiščite znova na izbrani platformi",
-"note_online_off": "Spletno iskanje je izklopljeno; lahko uvozite lokalno besedilo"
+"note_online_off": "Spletno iskanje je izklopljeno; lahko uvozite lokalno besedilo",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

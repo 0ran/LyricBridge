@@ -78,9 +78,11 @@
 "tray_balloon_text": "Jobb klikk az ikonra: dalszövegforrás kiválasztása vagy a tesztoldal megnyitása.",
 "tray_save_failed": "A dalszöveg-beállításokat nem sikerült menteni.\n{error}",
 "about_title": "Dalszövegforrások",
-"about_body": "Automatikus (alapértelmezett)\nA NetEase Cloud Music, a QQ Music és a LRCLIB együttes keresése, a dalszövegek egyeztetése cím, előadó, album és hossz alapján.\n\nNetEase Cloud Music　csak a NetEase Cloud Musicban keres.\nQQ Music　csak a QQ Musicban keres.\nLRCLIB　csak a nyílt LRCLIB-könyvtárban keres.\n\nSpotify\nA Tidal Lyrics követni tudja a Spotify lejátszását. A Spotify nyilvános API-ja nem adja a dalszöveg szövegét, ezért lejátszáskor a fenti források használatosak.\n\nApple Music\nA Tidal Lyrics követni tudja az Apple Music lejátszását. Az Apple nyilvános API-ja csak azt jelzi, van-e dalszöveg — szöveg és idővonal nélkül —, ezért ilyenkor is a fenti források használatosak.",
+"about_body": "Automatikus (alapértelmezett)\nA NetEase Cloud Music, a QQ Music és a Kugou Music / Soda Music (β) / LRCLIB együttes keresése, a dalszövegek egyeztetése cím, előadó, album és hossz alapján.\n\nNetEase Cloud Music　csak a NetEase Cloud Musicban keres.\nQQ Music　csak a QQ Musicban keres.\nLRCLIB　csak a nyílt LRCLIB-könyvtárban keres.\n\nSpotify\nA Tidal Lyrics követni tudja a Spotify lejátszását. A Spotify nyilvános API-ja nem adja a dalszöveg szövegét, ezért lejátszáskor a fenti források használatosak.\n\nApple Music\nA Tidal Lyrics követni tudja az Apple Music lejátszását. Az Apple nyilvános API-ja csak azt jelzi, van-e dalszöveg — szöveg és idővonal nélkül —, ezért ilyenkor is a fenti források használatosak.",
 "err_online_off": "Előbb kapcsolja be az online keresést",
 "err_settings_changed": "A dalszöveg-beállítások megváltoztak; keressen újra",
 "err_fixed_source": "A dalszövegforrás rögzített; keressen újra a kiválasztott platformon",
-"note_online_off": "Az online keresés ki van kapcsolva; helyi dalszöveget importálhat"
+"note_online_off": "Az online keresés ki van kapcsolva; helyi dalszöveget importálhat",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

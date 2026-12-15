@@ -78,9 +78,11 @@
 "tray_balloon_text": "Högerklicka på ikonen för att välja textkälla eller öppna testsidan.",
 "tray_save_failed": "Det gick inte att spara textinställningarna.\n{error}",
 "about_title": "Textkällor",
-"about_body": "Automatiskt (standard)\nSöker i NetEase Cloud Music, QQ Music och LRCLIB och matchar texter efter titel, artist, album och längd.\n\nNetEase Cloud Music　söker bara i NetEase Cloud Music.\nQQ Music　söker bara i QQ Music.\nLRCLIB　söker bara i det öppna biblioteket LRCLIB.\n\nSpotify\nTidal Lyrics kan följa Spotify-uppspelning. Spotifys publika API ger ingen text, så källorna ovan används under uppspelning.\n\nApple Music\nTidal Lyrics kan följa Apple Music-uppspelning. Apples publika API anger bara om text finns — utan text eller tidslinje — så källorna ovan används även då.",
+"about_body": "Automatiskt (standard)\nSöker i NetEase Cloud Music, QQ Music och Kugou Music / Soda Music (β) / LRCLIB och matchar texter efter titel, artist, album och längd.\n\nNetEase Cloud Music　söker bara i NetEase Cloud Music.\nQQ Music　söker bara i QQ Music.\nLRCLIB　söker bara i det öppna biblioteket LRCLIB.\n\nSpotify\nTidal Lyrics kan följa Spotify-uppspelning. Spotifys publika API ger ingen text, så källorna ovan används under uppspelning.\n\nApple Music\nTidal Lyrics kan följa Apple Music-uppspelning. Apples publika API anger bara om text finns — utan text eller tidslinje — så källorna ovan används även då.",
 "err_online_off": "Slå på onlinesökning först",
 "err_settings_changed": "Textinställningarna ändrades; sök igen",
 "err_fixed_source": "En textkälla är låst; sök igen på den valda plattformen",
-"note_online_off": "Onlinesökning är av; du kan importera lokal text"
+"note_online_off": "Onlinesökning är av; du kan importera lokal text",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

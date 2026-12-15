@@ -23,14 +23,16 @@ using NAudio.CoreAudioApi;
 namespace LyricBridge
 {
     /* ==========================================================================
-       LyricBridge v0.1
+       LyricBridge
        位置：系统媒体会话（按播放器差异分别处理）
        歌词：本地文件 / 缓存 → LRCLIB / 网易云 / QQ 音乐 / 酷狗
-       输出：ws://127.0.0.1:8765，供测试台与壁纸页面消费
+       输出：本机 WebSocket，供测试台与壁纸页面消费
        ========================================================================== */
     internal static class Program
     {
-        private static readonly int Port = int.TryParse(Argument("--port"), out var port) && port > 1024 && port < 65536 ? port : 8765;
+        // Keep the discovery order in sync with src/js/media.js.
+        private static readonly int[] DiscoveryPorts = { 8765, 18765, 28765, 38765, 48765 };
+        private static int Port = int.TryParse(Argument("--port"), out var port) && port > 1024 && port < 65536 ? port : DiscoveryPorts[0];
         internal static string Argument(string name) { var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : ""; }
 
         // Keep writable settings, caches and logs beside the portable executable, outside the wallpaper package.
@@ -55,6 +57,17 @@ namespace LyricBridge
             bool cli = args.Length > 0 && (args[0] == "--test" || args[0] == "--foobar" || args[0] == "--self-test" || args[0] == "--probe" || args[0] == "--album-probe" || args[0] == "--artist-probe" || args[0] == "--dump-ui");
             if (cli) AttachToParentConsole();
             else { try { Console.OutputEncoding = Encoding.UTF8; } catch { } }
+
+            // 由持有监听端口的进程打开页面。重复启动不改写运行日志，也无需猜测当前端口。
+            bool fixture = args.Contains("--test-server");
+            bool first = true;
+            using var openRequest = cli ? null : new EventWaitHandle(false, EventResetMode.AutoReset,
+                @"Local\TidalRoom.LyricBridge.Open." + (fixture ? "Test." : "") + Port, out first);
+            if (openRequest != null && !first)
+            {
+                openRequest.Set();
+                return;
+            }
 
             // 日志同时落盘到用户数据目录的 run.log，下次出问题不用再靠截图抄控制台
             try
@@ -106,29 +119,34 @@ namespace LyricBridge
                 return;
             }
 
-            // 单实例：第二次双击只把调试台页面叫出来，不再起一个抢端口的进程
-            _instanceMutex = new Mutex(true, @"Local\TidalRoom.LyricBridge.SingleInstance." + Port, out bool firstInstance);
-            if (!firstInstance)
+            if (fixture && (Port == 8765 || Argument("--data-dir").Length == 0))
+                throw new ArgumentException("Test server requires isolated port and data directory");
+            var ports = fixture || args.Contains("--port") ? new[] { Port } : DiscoveryPorts;
+            using var listener = Bind(ports);
+            if (listener == null)
             {
-                OpenPage(Port);
+                var message = "LyricBridge 无法监听本机端口 " + string.Join(", ", ports) + "。请检查端口占用或使用 --port 指定其他端口。";
+                Console.WriteLine(message);
+                if (!fixture && !args.Contains("--headless")) MessageBox.Show(message, "LyricBridge", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Environment.ExitCode = 1;
                 return;
             }
-
+            Port = ((IPEndPoint)listener.LocalEndpoint).Port;
             var state = new PlayState();
-            if (args.Contains("--test-server"))
+            var server = new WsServer(Port, state);
+            if (fixture)
             {
-                if (Port == 8765 || Argument("--data-dir").Length == 0) throw new ArgumentException("Test server requires isolated port and data directory");
                 LyricLoader.ApplySettings(state, online: false, source: "");
                 state.Reset("fixture|Test song", "test-fixture", "Test song", "Test artist", "Test album");
                 state.SetPlaying(false); state.SetDuration(180); state.TimelineKnown = true;
                 state.SetLyric(LyricLoader.FromText("[00:00]Test line\n[00:05]Second line", "local"));
-                await new WsServer(Port, state).RunAsync(); return;
+                await server.RunAsync(listener); return;
             }
-            var server = new WsServer(Port, state);
+            var registration = ThreadPool.RegisterWaitForSingleObject(openRequest, (_, _) => OpenPage(Port), null, Timeout.Infinite, false);
 
-            Console.WriteLine("潮汐歌词 2.0 · 跟随 Windows 系统媒体播放器");
+            Console.WriteLine("潮汐歌词 2.0.1 · 跟随 Windows 系统媒体播放器");
             Console.WriteLine("  播放器：Spotify / Apple Music / foobar2000 等，功能取决于媒体会话能力");
-            Console.WriteLine("  歌词来源：网易云音乐 / QQ 音乐 / LRCLIB");
+            Console.WriteLine("  歌词来源：网易云音乐 / QQ 音乐 / 酷狗音乐 / 汽水音乐 / LRCLIB");
             Console.WriteLine($"  测试台: http://127.0.0.1:{Port}");
             Console.WriteLine();
 
@@ -137,10 +155,29 @@ namespace LyricBridge
             // 常驻托盘：无窗口、无控制台，双击 exe 也只是多个图标
             if (!args.Contains("--headless")) StartTray(Port, state);
 
-            await server.RunAsync();
+            try { await server.RunAsync(listener); }
+            finally { registration.Unregister(null); }
         }
 
-        private static Mutex _instanceMutex;
+        internal static TcpListener Bind(IEnumerable<int> ports)
+        {
+            foreach (int port in ports)
+            {
+                var listener = new TcpListener(IPAddress.Loopback, port);
+                try
+                {
+                    listener.ExclusiveAddressUse = true;
+                    listener.Start();
+                    return listener;
+                }
+                catch (SocketException ex)
+                {
+                    listener.Stop();
+                    Console.WriteLine($"端口 {port} 不可用 ({ex.SocketErrorCode})");
+                }
+            }
+            return null;
+        }
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool AttachConsole(uint dwProcessId);
@@ -255,6 +292,8 @@ namespace LyricBridge
                 (I18n.T("tray_source_auto"), ""),
                 (I18n.T("brand_netease"), "netease"),
                 (I18n.T("brand_qq"), "qq"),
+                (I18n.T("brand_kugou"), "kugou"),
+                (I18n.T("brand_soda"), "soda"),
                 (I18n.T("brand_lrclib"), "lrclib"),
                 (I18n.T("tray_source_local"), null)
             };
@@ -1057,20 +1096,8 @@ namespace LyricBridge
             _state = state;
         }
 
-        public async Task RunAsync()
+        public async Task RunAsync(TcpListener listener)
         {
-            var listener = new TcpListener(IPAddress.Loopback, _port);
-            try
-            {
-                listener.Start();
-            }
-            catch (SocketException)
-            {
-                Console.WriteLine($"端口 {_port} 已被占用：LyricBridge 可能已经在运行。");
-                Console.WriteLine("已直接打开页面；如需重启，请先关掉旧的窗口。");
-                await Task.Delay(1500);
-                return;
-            }
             Console.WriteLine($"监听 127.0.0.1:{_port}");
             if (Environment.GetCommandLineArgs().Contains("--open")) Program.OpenPage(_port);
 

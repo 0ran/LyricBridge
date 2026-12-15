@@ -78,9 +78,11 @@
 "tray_balloon_text": "Kliknij ikonę prawym przyciskiem, aby wybrać źródło tekstów lub otworzyć stronę testową.",
 "tray_save_failed": "Nie udało się zapisać ustawień tekstów.\n{error}",
 "about_title": "Źródła tekstów",
-"about_body": "Automatycznie (domyślnie)\nJednocześnie przeszukuje NetEase Cloud Music, QQ Music i LRCLIB i dopasowuje teksty po tytule, wykonawcy, albumie i czasie trwania.\n\nNetEase Cloud Music　przeszukuje tylko NetEase Cloud Music.\nQQ Music　przeszukuje tylko QQ Music.\nLRCLIB　przeszukuje tylko otwartą bibliotekę LRCLIB.\n\nSpotify\nTidal Lyrics podąża za odtwarzaniem Spotify. Publiczne API Spotify nie udostępnia tekstu, więc podczas odtwarzania używane są powyższe źródła.\n\nApple Music\nTidal Lyrics podąża za odtwarzaniem Apple Music. Publiczne API Apple podaje tylko informację, czy tekst istnieje — bez treści i osi czasu — dlatego powyższe źródła są używane również tutaj.",
+"about_body": "Automatycznie (domyślnie)\nJednocześnie przeszukuje NetEase Cloud Music, QQ Music i Kugou Music / Soda Music (β) / LRCLIB i dopasowuje teksty po tytule, wykonawcy, albumie i czasie trwania.\n\nNetEase Cloud Music　przeszukuje tylko NetEase Cloud Music.\nQQ Music　przeszukuje tylko QQ Music.\nLRCLIB　przeszukuje tylko otwartą bibliotekę LRCLIB.\n\nSpotify\nTidal Lyrics podąża za odtwarzaniem Spotify. Publiczne API Spotify nie udostępnia tekstu, więc podczas odtwarzania używane są powyższe źródła.\n\nApple Music\nTidal Lyrics podąża za odtwarzaniem Apple Music. Publiczne API Apple podaje tylko informację, czy tekst istnieje — bez treści i osi czasu — dlatego powyższe źródła są używane również tutaj.",
 "err_online_off": "Najpierw włącz wyszukiwanie online",
 "err_settings_changed": "Ustawienia tekstów zmieniły się; wyszukaj ponownie",
 "err_fixed_source": "Źródło tekstów jest ustalone; wyszukaj ponownie na wybranej platformie",
-"note_online_off": "Wyszukiwanie online jest wyłączone; możesz zaimportować lokalny tekst"
+"note_online_off": "Wyszukiwanie online jest wyłączone; możesz zaimportować lokalny tekst",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

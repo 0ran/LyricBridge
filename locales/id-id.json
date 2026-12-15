@@ -78,9 +78,11 @@
 "tray_balloon_text": "Klik kanan ikon untuk memilih sumber lirik atau membuka halaman uji.",
 "tray_save_failed": "Pengaturan lirik tidak dapat disimpan.\n{error}",
 "about_title": "Sumber lirik",
-"about_body": "Otomatis (bawaan)\nMencari di NetEase Cloud Music, QQ Music, dan LRCLIB sekaligus lalu mencocokkan lirik berdasarkan judul, artis, album, dan durasi.\n\nNetEase Cloud Music　hanya mencari di NetEase Cloud Music.\nQQ Music　hanya mencari di QQ Music.\nLRCLIB　hanya mencari di pustaka terbuka LRCLIB.\n\nSpotify\nTidal Lyrics dapat mengikuti pemutaran Spotify. API publik Spotify tidak menyediakan teks lirik, jadi sumber di atas dipakai saat pemutaran.\n\nApple Music\nTidal Lyrics dapat mengikuti pemutaran Apple Music. API publik Apple hanya memberi tahu ada tidaknya lirik — tanpa teks atau garis waktu — jadi sumber di atas juga dipakai.",
+"about_body": "Otomatis (bawaan)\nMencari di NetEase Cloud Music, QQ Music, dan Kugou Music / Soda Music (β) / LRCLIB sekaligus lalu mencocokkan lirik berdasarkan judul, artis, album, dan durasi.\n\nNetEase Cloud Music　hanya mencari di NetEase Cloud Music.\nQQ Music　hanya mencari di QQ Music.\nLRCLIB　hanya mencari di pustaka terbuka LRCLIB.\n\nSpotify\nTidal Lyrics dapat mengikuti pemutaran Spotify. API publik Spotify tidak menyediakan teks lirik, jadi sumber di atas dipakai saat pemutaran.\n\nApple Music\nTidal Lyrics dapat mengikuti pemutaran Apple Music. API publik Apple hanya memberi tahu ada tidaknya lirik — tanpa teks atau garis waktu — jadi sumber di atas juga dipakai.",
 "err_online_off": "Aktifkan pencarian daring dulu",
 "err_settings_changed": "Pengaturan lirik berubah; cari lagi",
 "err_fixed_source": "Sumber lirik sudah ditetapkan; cari lagi di platform yang dipilih",
-"note_online_off": "Pencarian daring mati; Anda dapat mengimpor lirik lokal"
+"note_online_off": "Pencarian daring mati; Anda dapat mengimpor lirik lokal",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

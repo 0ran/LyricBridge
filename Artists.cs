@@ -21,7 +21,7 @@ namespace LyricBridge
         private static double RetryAt;
         private static string Text(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? (v.GetString() ?? "")[..Math.Min(300, (v.GetString() ?? "").Length)] : "";
         private static double Num(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var n) && double.IsFinite(n) ? n : 0;
-        internal static bool SameArtist(string a, string b) => LyricLoader.Norm(a).Length > 0 && LyricLoader.Norm(a) == LyricLoader.Norm(b);
+        internal static bool SameArtist(string a, string b) => LyricLoader.Norm(a).Length > 0 && (LyricLoader.Norm(a) == LyricLoader.Norm(b) || LyricLoader.ArtistAlias(a,b));
         internal static AlbumTrack[] Unique(IEnumerable<AlbumTrack> songs) => songs.Where(s => !string.IsNullOrWhiteSpace(s.title))
             .DistinctBy(s => LyricLoader.Norm(s.title)).Select((s, i) => s with { number = i + 1 }).ToArray();
 
@@ -74,7 +74,7 @@ namespace LyricBridge
         public static async Task<ArtistInfo> Find(string artist, CancellationToken token)
         {
             // Try the full credit first (e.g. AC/DC), then the first collaborator.
-            var names = new[] { artist, Regex.Split(artist, @"[/、;；&]|(?i)\s+feat\.?\s+")[0].Trim() }.Distinct();
+            var names = new[] { artist, LyricLoader.Credits(artist).FirstOrDefault() ?? artist }.Distinct();
             foreach (var name in names.Where(n => !string.IsNullOrWhiteSpace(n)))
                 foreach (var source in new[] { "netease", "itunes" })
                 {

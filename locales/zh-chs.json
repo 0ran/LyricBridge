@@ -82,7 +82,7 @@
 "policy_fixed": "固定歌词来源：{source}。不要求对应客户端运行；找不到也不会换平台。",
 "foobar_note": "foobar2000：同步歌词需要提供时间轴的 SMTC 组件；仅有曲目信息时可获取歌词并手动预览。没有媒体会话时，尝试读取窗口标题。",
 "online_toggle": "在线检索 · 记住设置",
-"platform_note": "歌词搜索平台：开放歌词库（LRCLIB）、网易云音乐、QQ 音乐。这里表示歌词从哪里找到，不能用于判断歌曲的实际音源。在线时发送歌名、歌手、专辑与时长；成功结果保存在本机，断网仍可读取。",
+"platform_note": "歌词来源包括网易云音乐、QQ 音乐、酷狗音乐、汽水音乐（实验性）和 LRCLIB。汽水音乐可能返回空结果。在线查询会发送歌名、歌手、专辑或时长，成功后缓存在本机。",
 "act_retry": "重新匹配当前歌曲",
 "field_title": "歌名",
 "field_title_ph": "输入歌名",
@@ -159,7 +159,7 @@
 "tray_balloon_text": "右键点击图标可选择歌词来源或打开网页预览测试。",
 "tray_save_failed": "无法保存歌词检索设置。\n{error}",
 "about_title": "歌词来源说明",
-"about_body": "自动检索（默认）\n同时查询网易云音乐、QQ音乐和 LRCLIB，按歌名、歌手、专辑和时长匹配歌词。\n\n网易云音乐　只查询网易云音乐的歌词。\nQQ音乐　只查询 QQ 音乐的歌词。\nLRCLIB　只查询 LRCLIB 开放歌词库的歌词。\n\nSpotify\n潮汐歌词可以跟随 Spotify 的播放进度。Spotify 的公开接口未提供歌词正文，播放时可用上面的歌词来源匹配。\n\nApple Music\n潮汐歌词可以跟随 Apple Music 的播放进度。Apple 的公开接口只提供「是否有歌词」的标记，未提供歌词正文或时间轴，播放时也可用上面的歌词来源匹配。",
+"about_body": "自动检索（默认）\n同时查询网易云音乐、QQ音乐和 酷狗音乐 / 汽水音乐 (β) / LRCLIB，按歌名、歌手、专辑和时长匹配歌词。\n\n网易云音乐　只查询网易云音乐的歌词。\nQQ音乐　只查询 QQ 音乐的歌词。\nLRCLIB　只查询 LRCLIB 开放歌词库的歌词。\n\nSpotify\n潮汐歌词可以跟随 Spotify 的播放进度。Spotify 的公开接口未提供歌词正文，播放时可用上面的歌词来源匹配。\n\nApple Music\n潮汐歌词可以跟随 Apple Music 的播放进度。Apple 的公开接口只提供「是否有歌词」的标记，未提供歌词正文或时间轴，播放时也可用上面的歌词来源匹配。",
 "err_online_off": "请先开启在线检索",
 "err_settings_changed": "歌词检索设置已变化，请重新搜索",
 "err_fixed_source": "当前已固定歌词来源，请重新搜索所选平台",
@@ -186,5 +186,6 @@
 "pb_changing": "正在切换",
 "pb_active": "输出会话活跃",
 "pb_inactive": "输出会话未活跃",
-"pb_expired": "输出会话已结束"
+"pb_expired": "输出会话已结束",
+"brand_soda": "汽水音乐 (β)"
 }

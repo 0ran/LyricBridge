@@ -78,9 +78,11 @@
 "tray_balloon_text": "Clic dreapta pe pictogramă pentru a alege sursa versurilor sau a deschide pagina de test.",
 "tray_save_failed": "Setările versurilor nu au putut fi salvate.\n{error}",
 "about_title": "Surse de versuri",
-"about_body": "Automat (implicit)\nCaută simultan în NetEase Cloud Music, QQ Music și LRCLIB și potrivește versurile după titlu, artist, album și durată.\n\nNetEase Cloud Music　caută doar în NetEase Cloud Music.\nQQ Music　caută doar în QQ Music.\nLRCLIB　caută doar în biblioteca deschisă LRCLIB.\n\nSpotify\nTidal Lyrics poate urmări redarea din Spotify. API-ul public Spotify nu oferă textul versurilor, așa că în timpul redării se folosesc sursele de mai sus.\n\nApple Music\nTidal Lyrics poate urmări redarea din Apple Music. API-ul public Apple indică doar dacă există versuri — fără text sau cronologie — așa că se folosesc tot sursele de mai sus.",
+"about_body": "Automat (implicit)\nCaută simultan în NetEase Cloud Music, QQ Music și Kugou Music / Soda Music (β) / LRCLIB și potrivește versurile după titlu, artist, album și durată.\n\nNetEase Cloud Music　caută doar în NetEase Cloud Music.\nQQ Music　caută doar în QQ Music.\nLRCLIB　caută doar în biblioteca deschisă LRCLIB.\n\nSpotify\nTidal Lyrics poate urmări redarea din Spotify. API-ul public Spotify nu oferă textul versurilor, așa că în timpul redării se folosesc sursele de mai sus.\n\nApple Music\nTidal Lyrics poate urmări redarea din Apple Music. API-ul public Apple indică doar dacă există versuri — fără text sau cronologie — așa că se folosesc tot sursele de mai sus.",
 "err_online_off": "Activați mai întâi căutarea online",
 "err_settings_changed": "Setările versurilor s-au schimbat; căutați din nou",
 "err_fixed_source": "O sursă de versuri este fixată; căutați din nou pe platforma aleasă",
-"note_online_off": "Căutarea online este oprită; puteți importa versuri locale"
+"note_online_off": "Căutarea online este oprită; puteți importa versuri locale",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

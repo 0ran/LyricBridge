@@ -78,9 +78,11 @@
 "tray_balloon_text": "아이콘을 오른쪽 클릭하면 가사 소스를 선택하거나 테스트 페이지를 열 수 있습니다.",
 "tray_save_failed": "가사 설정을 저장하지 못했습니다.\n{error}",
 "about_title": "가사 소스 설명",
-"about_body": "자동 검색(기본)\nNetEase Cloud Music, QQ Music, LRCLIB를 동시에 검색하고 곡명·아티스트·앨범·길이로 가사를 대조합니다.\n\nNetEase Cloud Music　NetEase Cloud Music만 검색합니다.\nQQ Music　QQ Music만 검색합니다.\nLRCLIB　오픈 가사 라이브러리 LRCLIB만 검색합니다.\n\nSpotify\nTidal Lyrics는 Spotify 재생 위치를 따라갈 수 있습니다. Spotify 공개 API는 가사 본문을 제공하지 않으므로 재생 중에는 위 가사 소스로 대조합니다.\n\nApple Music\nTidal Lyrics는 Apple Music 재생 위치를 따라갈 수 있습니다. Apple 공개 API는 '가사 있음' 표시만 제공하고 본문이나 타임라인은 제공하지 않으므로 재생 중에는 위 가사 소스로 대조합니다.",
+"about_body": "자동 검색(기본)\nNetEase Cloud Music, QQ Music, Kugou Music / Soda Music (β) / LRCLIB를 동시에 검색하고 곡명·아티스트·앨범·길이로 가사를 대조합니다.\n\nNetEase Cloud Music　NetEase Cloud Music만 검색합니다.\nQQ Music　QQ Music만 검색합니다.\nLRCLIB　오픈 가사 라이브러리 LRCLIB만 검색합니다.\n\nSpotify\nTidal Lyrics는 Spotify 재생 위치를 따라갈 수 있습니다. Spotify 공개 API는 가사 본문을 제공하지 않으므로 재생 중에는 위 가사 소스로 대조합니다.\n\nApple Music\nTidal Lyrics는 Apple Music 재생 위치를 따라갈 수 있습니다. Apple 공개 API는 '가사 있음' 표시만 제공하고 본문이나 타임라인은 제공하지 않으므로 재생 중에는 위 가사 소스로 대조합니다.",
 "err_online_off": "먼저 온라인 검색을 켜세요",
 "err_settings_changed": "가사 설정이 변경되었습니다. 다시 검색하세요",
 "err_fixed_source": "가사 소스가 고정되어 있습니다. 선택한 플랫폼으로 다시 검색하세요",
-"note_online_off": "온라인 검색이 꺼져 있습니다. 로컬 가사를 가져올 수 있습니다"
+"note_online_off": "온라인 검색이 꺼져 있습니다. 로컬 가사를 가져올 수 있습니다",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

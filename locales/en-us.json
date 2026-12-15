@@ -82,7 +82,7 @@
 "policy_fixed": "Fixed lyrics source: {source}. The matching client need not run, and no other platform is tried if nothing is found.",
 "foobar_note": "foobar2000: synced lyrics need an SMTC component that reports a timeline; with track information only, lyrics can still be fetched and previewed manually. Without a media session the window title is used.",
 "online_toggle": "Online lookup · remember this setting",
-"platform_note": "Lyrics platforms: LRCLIB, NetEase Cloud Music and QQ Music. This setting only decides where lyrics are found; it cannot judge the actual audio source. While online, the title, artist, album and duration are sent; successful results are cached locally and stay readable offline.",
+"platform_note": "Lyrics platforms: Kugou Music / Soda Music (β) / LRCLIB, NetEase Cloud Music and QQ Music. This setting only decides where lyrics are found; it cannot judge the actual audio source. While online, the title, artist, album and duration are sent; successful results are cached locally and stay readable offline.",
 "act_retry": "Re-match the current track",
 "field_title": "Title",
 "field_title_ph": "Enter a title",
@@ -159,7 +159,7 @@
 "tray_balloon_text": "Right-click the icon to pick a lyrics source or open the test page.",
 "tray_save_failed": "Could not save the lyrics settings.\n{error}",
 "about_title": "Lyrics sources",
-"about_body": "Auto (default)\nQueries NetEase Cloud Music, QQ Music and LRCLIB, matching lyrics by title, artist, album and duration.\n\nNetEase Cloud Music　queries NetEase Cloud Music only.\nQQ Music　queries QQ Music only.\nLRCLIB　queries the open LRCLIB library only.\n\nSpotify\nTidal Lyrics can follow Spotify playback. Spotify's public API does not provide lyric text, so the lyrics sources above are used during playback.\n\nApple Music\nTidal Lyrics can follow Apple Music playback. Apple's public API only reports whether lyrics exist — no lyric text or timeline — so the lyrics sources above are used during playback as well.",
+"about_body": "Auto (default)\nQueries NetEase Cloud Music, QQ Music and Kugou Music / Soda Music (β) / LRCLIB, matching lyrics by title, artist, album and duration.\n\nNetEase Cloud Music　queries NetEase Cloud Music only.\nQQ Music　queries QQ Music only.\nLRCLIB　queries the open LRCLIB library only.\n\nSpotify\nTidal Lyrics can follow Spotify playback. Spotify's public API does not provide lyric text, so the lyrics sources above are used during playback.\n\nApple Music\nTidal Lyrics can follow Apple Music playback. Apple's public API only reports whether lyrics exist — no lyric text or timeline — so the lyrics sources above are used during playback as well.",
 "err_online_off": "Turn on online lookup first",
 "err_settings_changed": "The lyrics settings changed; search again",
 "err_fixed_source": "A lyrics source is fixed; search again on the selected platform",
@@ -186,5 +186,6 @@
 "pb_changing": "Changing",
 "pb_active": "Output session active",
 "pb_inactive": "Output session inactive",
-"pb_expired": "Output session ended"
+"pb_expired": "Output session ended",
+"brand_soda": "Soda Music (β)"
 }

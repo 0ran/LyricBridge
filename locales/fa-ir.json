@@ -78,9 +78,11 @@
 "tray_balloon_text": "برای انتخاب منبع متن یا باز کردن صفحه آزمایش، روی نماد کلیک راست کنید.",
 "tray_save_failed": "ذخیره تنظیمات متن ممکن نشد.\n{error}",
 "about_title": "منابع متن",
-"about_body": "خودکار (پیش‌فرض)\nهم‌زمان در NetEase Cloud Music، QQ Music و LRCLIB جست‌وجو می‌کند و متن‌ها را بر پایه نام، خواننده، آلبوم و مدت تطبیق می‌دهد.\n\nNetEase Cloud Music　فقط در NetEase Cloud Music جست‌وجو می‌کند.\nQQ Music　فقط در QQ Music جست‌وجو می‌کند.\nLRCLIB　فقط در کتابخانه باز LRCLIB جست‌وجو می‌کند.\n\nSpotify\nTidal Lyrics می‌تواند پخش Spotify را دنبال کند. رابط عمومی Spotify متن ترانه را نمی‌دهد، بنابراین هنگام پخش از منابع بالا استفاده می‌شود.\n\nApple Music\nTidal Lyrics می‌تواند پخش Apple Music را دنبال کند. رابط عمومی Apple فقط وجود متن را اعلام می‌کند — بدون متن یا خط زمانی — بنابراین از منابع بالا استفاده می‌شود.",
+"about_body": "خودکار (پیش‌فرض)\nهم‌زمان در NetEase Cloud Music، QQ Music و Kugou Music / Soda Music (β) / LRCLIB جست‌وجو می‌کند و متن‌ها را بر پایه نام، خواننده، آلبوم و مدت تطبیق می‌دهد.\n\nNetEase Cloud Music　فقط در NetEase Cloud Music جست‌وجو می‌کند.\nQQ Music　فقط در QQ Music جست‌وجو می‌کند.\nLRCLIB　فقط در کتابخانه باز LRCLIB جست‌وجو می‌کند.\n\nSpotify\nTidal Lyrics می‌تواند پخش Spotify را دنبال کند. رابط عمومی Spotify متن ترانه را نمی‌دهد، بنابراین هنگام پخش از منابع بالا استفاده می‌شود.\n\nApple Music\nTidal Lyrics می‌تواند پخش Apple Music را دنبال کند. رابط عمومی Apple فقط وجود متن را اعلام می‌کند — بدون متن یا خط زمانی — بنابراین از منابع بالا استفاده می‌شود.",
 "err_online_off": "ابتدا جست‌وجوی آنلاین را روشن کنید",
 "err_settings_changed": "تنظیمات متن تغییر کرد؛ دوباره جست‌وجو کنید",
 "err_fixed_source": "منبع متن ثابت شده است؛ روی پلتفرم انتخاب‌شده دوباره جست‌وجو کنید",
-"note_online_off": "جست‌وجوی آنلاین خاموش است؛ می‌توانید متن محلی وارد کنید"
+"note_online_off": "جست‌وجوی آنلاین خاموش است؛ می‌توانید متن محلی وارد کنید",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

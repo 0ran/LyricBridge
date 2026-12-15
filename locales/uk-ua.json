@@ -78,9 +78,11 @@
 "tray_balloon_text": "Клацніть значок правою кнопкою, щоб вибрати джерело текстів або відкрити тестову сторінку.",
 "tray_save_failed": "Не вдалося зберегти налаштування текстів.\n{error}",
 "about_title": "Джерела текстів",
-"about_body": "Автоматично (типово)\nОдночасно шукає в NetEase Cloud Music, QQ Music і LRCLIB та зіставляє тексти за назвою, виконавцем, альбомом і тривалістю.\n\nNetEase Cloud Music　шукає лише в NetEase Cloud Music.\nQQ Music　шукає лише в QQ Music.\nLRCLIB　шукає лише у відкритій бібліотеці LRCLIB.\n\nSpotify\nTidal Lyrics стежить за відтворенням Spotify. Публічний API Spotify не надає текст пісні, тому під час відтворення використовуються джерела вище.\n\nApple Music\nTidal Lyrics стежить за відтворенням Apple Music. Публічний API Apple повідомляє лише про наявність тексту — без самого тексту й таймлайну — тому джерела вище використовуються й тут.",
+"about_body": "Автоматично (типово)\nОдночасно шукає в NetEase Cloud Music, QQ Music і Kugou Music / Soda Music (β) / LRCLIB та зіставляє тексти за назвою, виконавцем, альбомом і тривалістю.\n\nNetEase Cloud Music　шукає лише в NetEase Cloud Music.\nQQ Music　шукає лише в QQ Music.\nLRCLIB　шукає лише у відкритій бібліотеці LRCLIB.\n\nSpotify\nTidal Lyrics стежить за відтворенням Spotify. Публічний API Spotify не надає текст пісні, тому під час відтворення використовуються джерела вище.\n\nApple Music\nTidal Lyrics стежить за відтворенням Apple Music. Публічний API Apple повідомляє лише про наявність тексту — без самого тексту й таймлайну — тому джерела вище використовуються й тут.",
 "err_online_off": "Спершу ввімкніть онлайн-пошук",
 "err_settings_changed": "Налаштування текстів змінилися; повторіть пошук",
 "err_fixed_source": "Джерело текстів закріплено; повторіть пошук на вибраній платформі",
-"note_online_off": "Онлайн-пошук вимкнено; можна імпортувати локальний текст"
+"note_online_off": "Онлайн-пошук вимкнено; можна імпортувати локальний текст",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

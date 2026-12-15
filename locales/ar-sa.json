@@ -78,9 +78,11 @@
 "tray_balloon_text": "انقر بزر الفأرة الأيمن على الأيقونة لاختيار مصدر الكلمات أو فتح صفحة الاختبار.",
 "tray_save_failed": "تعذّر حفظ إعدادات الكلمات.\n{error}",
 "about_title": "مصادر الكلمات",
-"about_body": "تلقائي (افتراضي)\nيبحث في NetEase Cloud Music وQQ Music وLRCLIB معًا ويطابق الكلمات حسب العنوان والفنان والألبوم والمدة.\n\nNetEase Cloud Music　يبحث في NetEase Cloud Music فقط.\nQQ Music　يبحث في QQ Music فقط.\nLRCLIB　يبحث في مكتبة LRCLIB المفتوحة فقط.\n\nSpotify\nيمكن لـ Tidal Lyrics متابعة التشغيل في Spotify. واجهة Spotify العامة لا توفّر نص الكلمات، لذلك تُستخدم المصادر أعلاه أثناء التشغيل.\n\nApple Music\nيمكن لـ Tidal Lyrics متابعة التشغيل في Apple Music. واجهة Apple العامة تكتفي بالإشارة إلى وجود كلمات — دون نص أو خط زمني — لذلك تُستخدم المصادر أعلاه أيضًا.",
+"about_body": "تلقائي (افتراضي)\nيبحث في NetEase Cloud Music وQQ Music وKugou Music / Soda Music (β) / LRCLIB معًا ويطابق الكلمات حسب العنوان والفنان والألبوم والمدة.\n\nNetEase Cloud Music　يبحث في NetEase Cloud Music فقط.\nQQ Music　يبحث في QQ Music فقط.\nLRCLIB　يبحث في مكتبة LRCLIB المفتوحة فقط.\n\nSpotify\nيمكن لـ Tidal Lyrics متابعة التشغيل في Spotify. واجهة Spotify العامة لا توفّر نص الكلمات، لذلك تُستخدم المصادر أعلاه أثناء التشغيل.\n\nApple Music\nيمكن لـ Tidal Lyrics متابعة التشغيل في Apple Music. واجهة Apple العامة تكتفي بالإشارة إلى وجود كلمات — دون نص أو خط زمني — لذلك تُستخدم المصادر أعلاه أيضًا.",
 "err_online_off": "شغّل البحث عبر الإنترنت أولًا",
 "err_settings_changed": "تغيّرت إعدادات الكلمات؛ ابحث من جديد",
 "err_fixed_source": "مصدر الكلمات مثبّت؛ ابحث من جديد على المنصة المختارة",
-"note_online_off": "البحث عبر الإنترنت متوقف؛ يمكنك استيراد كلمات محلية"
+"note_online_off": "البحث عبر الإنترنت متوقف؛ يمكنك استيراد كلمات محلية",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }

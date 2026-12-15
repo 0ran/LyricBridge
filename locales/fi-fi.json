@@ -78,9 +78,11 @@
 "tray_balloon_text": "Napsauta kuvaketta oikealla painikkeella valitaksesi sanoituslähteen tai avataksesi testisivun.",
 "tray_save_failed": "Sanoitusasetusten tallennus epäonnistui.\n{error}",
 "about_title": "Sanoituslähteet",
-"about_body": "Automaattinen (oletus)\nHakee NetEase Cloud Musicista, QQ Musicista ja LRCLIBistä ja vertaa sanoituksia nimen, artistin, albumin ja keston mukaan.\n\nNetEase Cloud Music　hakee vain NetEase Cloud Musicista.\nQQ Music　hakee vain QQ Musicista.\nLRCLIB　hakee vain avoimesta LRCLIB-kirjastosta.\n\nSpotify\nTidal Lyrics voi seurata Spotifyn toistoa. Spotifyn julkinen API ei tarjoa sanoitustekstiä, joten toiston aikana käytetään yllä olevia lähteitä.\n\nApple Music\nTidal Lyrics voi seurata Apple Musicin toistoa. Applen julkinen API kertoo vain, onko sanoituksia — ei tekstiä tai aikajanaa — joten yllä olevia lähteitä käytetään myös silloin.",
+"about_body": "Automaattinen (oletus)\nHakee NetEase Cloud Musicista, QQ Musicista ja Kugou Music / Soda Music (β) / LRCLIBistä ja vertaa sanoituksia nimen, artistin, albumin ja keston mukaan.\n\nNetEase Cloud Music　hakee vain NetEase Cloud Musicista.\nQQ Music　hakee vain QQ Musicista.\nLRCLIB　hakee vain avoimesta LRCLIB-kirjastosta.\n\nSpotify\nTidal Lyrics voi seurata Spotifyn toistoa. Spotifyn julkinen API ei tarjoa sanoitustekstiä, joten toiston aikana käytetään yllä olevia lähteitä.\n\nApple Music\nTidal Lyrics voi seurata Apple Musicin toistoa. Applen julkinen API kertoo vain, onko sanoituksia — ei tekstiä tai aikajanaa — joten yllä olevia lähteitä käytetään myös silloin.",
 "err_online_off": "Kytke verkkohaku ensin päälle",
 "err_settings_changed": "Sanoitusasetukset muuttuivat; hae uudelleen",
 "err_fixed_source": "Sanoituslähde on lukittu; hae uudelleen valitulta alustalta",
-"note_online_off": "Verkkohaku on pois päältä; voit tuoda paikallisen sanoituksen"
+"note_online_off": "Verkkohaku on pois päältä; voit tuoda paikallisen sanoituksen",
+"brand_kugou": "Kugou Music",
+"brand_soda": "Soda Music (β)"
 }
