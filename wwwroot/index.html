@@ -5,7 +5,7 @@
 <title>潮汐歌词 · TIDAL LYRICS</title><link rel="icon" href="data:,">
 <style>
 :root{color-scheme:dark;--bg:#10191d;--panel:#172328;--border:#34464d;--fg:#e8f3ef;--muted:#a5b8be;--accent:#a5ded1;--bad:#ffb4a9}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif}button,input,select{font:inherit}button,select,input[type=file]{cursor:pointer}button,input,select{border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--fg);padding:10px 12px;min-height:44px}button{transition:background .15s,border-color .15s}button:hover{background:#263b42;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input[type=checkbox]{min-height:auto;accent-color:var(--accent)}input[type=range]{padding:0;accent-color:var(--accent);width:100%}header{padding:24px 4vw;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:20px}h1{font-size:22px;letter-spacing:.08em;margin:0}h1 span{font-size:11px;color:var(--muted);font-weight:400;margin-left:14px}h2{font-size:18px;margin:0 0 16px}.status{font-size:13px;color:var(--accent)}main{display:grid;grid-template-columns:minmax(0,1fr) 390px;max-width:1600px;margin:auto;min-height:calc(100vh - 88px)}.listening{padding:34px 4vw;min-width:0}.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted)}#title{font-size:clamp(24px,3vw,42px);line-height:1.3;margin:12px 0;overflow-wrap:anywhere}#artist{color:var(--muted);margin-bottom:20px}.stage{min-height:200px;padding:22px 0;display:flex;flex-direction:column;justify-content:center;gap:14px}.stage p{margin:0;white-space:pre-line;overflow-wrap:anywhere}#previous,#next{font-size:18px;color:var(--muted)}#current{font-size:clamp(24px,2.6vw,36px);font-weight:600;color:var(--accent);line-height:1.5}.transport{display:flex;align-items:center;gap:12px}.transport input{flex:1;min-width:40px}.time{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.small{font-size:12px;color:var(--muted)}#lyric-list{max-height:36vh;overflow:auto;border-top:1px solid var(--border);padding-top:16px;white-space:pre-line;scroll-behavior:smooth}.line{padding:8px 0;color:var(--muted);font-size:17px}.line.active{color:var(--accent);font-weight:600}.line button{padding:2px 6px;margin-right:10px;min-height:32px;font-size:12px;color:var(--muted)}aside{background:var(--panel);border-left:1px solid var(--border);padding:28px;min-width:0}label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field{margin-bottom:14px}.field input,.field select{width:100%;background:var(--bg)}.row{display:flex;gap:10px;align-items:center}.row>*{min-width:0}.row .field{flex:1}.primary{background:var(--accent);color:#102724;border-color:var(--accent);font-weight:600}.primary:hover{background:#bbeddf}.divider{border:0;border-top:1px solid var(--border);margin:24px 0}.candidate{padding:15px 0;border-bottom:1px solid var(--border)}.candidate strong{display:block;overflow-wrap:anywhere}.candidate p{margin:4px 0 10px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.candidate .row button{flex:1}#results{max-height:46vh;overflow:auto}#message{min-height:24px;margin:10px 0;color:var(--accent);font-size:13px;overflow-wrap:anywhere}.error{color:var(--bad)!important}details{margin-top:16px;font-size:12px;color:var(--muted)}summary{cursor:pointer;min-height:32px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#exit-preview{margin:8px 0}#import{max-width:100%;font-size:12px;width:100%}#source{display:block;min-height:28px;font-size:13px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:850px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--border)}header{padding:18px 24px}h1 span{display:block;margin:0}.listening{padding:28px 24px}.stage{min-height:190px}#lyric-list{max-height:300px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif}button,input,select{font:inherit}button,select,input[type=file]{cursor:pointer}button,input,select{border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--fg);padding:10px 12px;min-height:44px}button{transition:background .15s,border-color .15s}button:hover{background:#263b42;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input[type=checkbox]{min-height:auto;accent-color:var(--accent)}input[type=range]{padding:0;accent-color:var(--accent);width:100%}header{padding:24px 4vw;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:20px}h1{font-size:22px;letter-spacing:.08em;margin:0}h1 span{font-size:11px;color:var(--muted);font-weight:400;margin-left:14px}h2{font-size:18px;margin:0 0 16px}.status{font-size:13px;color:var(--accent)}main{display:grid;grid-template-columns:minmax(0,1fr) 390px;max-width:1600px;margin:auto;min-height:calc(100vh - 88px)}.listening{padding:34px 4vw;min-width:0}.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted)}#title{font-size:clamp(24px,3vw,42px);line-height:1.3;margin:12px 0;overflow-wrap:anywhere}#artist{color:var(--muted);margin-bottom:20px}.stage{min-height:200px;padding:22px 0;display:flex;flex-direction:column;justify-content:center;gap:14px}.stage p{margin:0;white-space:pre-line;overflow-wrap:anywhere}#previous,#next{font-size:18px;color:var(--muted)}#current{font-size:clamp(24px,2.6vw,36px);font-weight:600;color:var(--accent);line-height:1.5}.transport{display:flex;align-items:center;gap:12px}.transport input{flex:1;min-width:40px}.time{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.small{font-size:12px;color:var(--muted)}#lyric-list{max-height:36vh;overflow:auto;border-top:1px solid var(--border);padding-top:16px;white-space:pre-line}.line{padding:8px 0;color:var(--muted);font-size:17px}.line.active{color:var(--accent);font-weight:600}.line button{padding:2px 6px;margin-right:10px;min-height:32px;font-size:12px;color:var(--muted)}aside{background:var(--panel);border-left:1px solid var(--border);padding:28px;min-width:0}label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field{margin-bottom:14px}.field input,.field select{width:100%;background:var(--bg)}.row{display:flex;gap:10px;align-items:center}.row>*{min-width:0}.row .field{flex:1}.primary{background:var(--accent);color:#102724;border-color:var(--accent);font-weight:600}.primary:hover{background:#bbeddf}.divider{border:0;border-top:1px solid var(--border);margin:24px 0}.candidate{padding:15px 0;border-bottom:1px solid var(--border)}.candidate strong{display:block;overflow-wrap:anywhere}.candidate p{margin:4px 0 10px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.candidate .row button{flex:1}#results{max-height:46vh;overflow:auto}#message{min-height:24px;margin:10px 0;color:var(--accent);font-size:13px;overflow-wrap:anywhere}.error{color:var(--bad)!important}details{margin-top:16px;font-size:12px;color:var(--muted)}summary{cursor:pointer;min-height:32px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#exit-preview{margin:8px 0}#import{max-width:100%;font-size:12px;width:100%}#source{display:block;min-height:28px;font-size:13px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:850px){main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--border)}header{padding:18px 24px}h1 span{display:block;margin:0}.listening{padding:28px 24px}.stage{min-height:190px}#lyric-list{max-height:300px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -117,7 +117,7 @@ function readableTrace(trace){
     return line;
   }).join('\n\n')||(tx('trace_default')??'');
 }
-let ws,frame=null,preview=null,previewPos=0,previewPlaying=false,previewAt=0,offset=0,lastKey=null,lyricSignature='',listIndex=-2,lastFrameAt=0,requestSerial=0,searchRequest='',searchContext=null,selectedRequest='';
+let ws,frame=null,preview=null,previewPos=0,previewPlaying=false,previewAt=0,offset=0,lastKey=null,lyricSignature='',listIndex=-2,followAnim=0,followTarget=0,followTimer=0,lastFrameAt=0,requestSerial=0,searchRequest='',searchContext=null,selectedRequest='';
 let diagnostics=null,diagnosticsRequest='',diagnosticsTimer;
 function diagnosticRefresh(){if(ws?.readyState!==1)return;diagnosticsRequest=send('diagnostics');$('diagnostics-refresh').disabled=true;setText($('diagnostics-status'),'diag_capturing');clearTimeout(diagnosticsTimer);diagnosticsTimer=setTimeout(()=>{diagnosticsRequest='';$('diagnostics-refresh').disabled=ws?.readyState!==1;setText($('diagnostics-status'),'diag_timeout')},20000)}
 function showDiagnostics(d){
@@ -185,7 +185,7 @@ ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}
  if(d.language&&normalize(d.language)!==lang)setLanguage(d.language);
  if(typeof d.title!=='string')return;
  frame=d;lastFrameAt=performance.now();$('online').checked=d.online!==false;
- $('detected-player').textContent=tx('kv',{label:tx('aside_player')??'',value:playerLabel(d.player,d.playerName)+(d.player?' · '+(d.playing?tx('state_playing'):tx('state_paused'))+' · '+(d.timelineKnown?tx('diag_timeline_yes'):tx('diag_timeline_no')):'')})??'';
+ $('detected-player').textContent=tx('kv',{label:tx('aside_player')??'',value:playerLabel(d.player,d.playerName)+(d.player?' · '+(d.playing?tx('state_playing'):tx('state_paused'))+' · '+(d.timelineEstimated?tx('mode_estimated')??tx('diag_timeline_no'):d.timelineKnown?tx('diag_timeline_yes'):tx('diag_timeline_no')):'')})??'';
  $('detected-lyrics').textContent=tx('diag_lyrics_source',{source:sourceName(d.lyr?.source)||d.lyr?.source||tx('player_unknown')})??'';
 
  const provider=$('lyric-provider'), fixedSource=d.fixedLyricSource||'';
@@ -239,7 +239,7 @@ $('lyric-provider').onchange=()=>{
 $('online').onchange=()=>send('online',{enabled:$('online').checked});
 $('retry').onclick=()=>send('retry');
 $('exit-preview').onclick=()=>{preview=null;previewPlaying=false;lyricSignature=''};
-function position(){if(preview)return Math.max(0,previewPos+(previewPlaying?(performance.now()-previewAt)/1000:0));return Math.max(0,(frame?.pos||0)+(frame?.playing&&frame.timelineKnown?(performance.now()-lastFrameAt)/1000*(frame.rate||1):0))}
+function position(){if(preview)return Math.max(0,previewPos+(previewPlaying?(performance.now()-previewAt)/1000:0));return Math.max(0,(frame?.pos||0)+(frame?.playing&&(frame.timelineKnown||frame.timelineEstimated)?(performance.now()-lastFrameAt)/1000*(frame.rate||1):0))}
 function seek(p){if(preview){previewPos=p;previewAt=performance.now()}else send('seek',{title:frame.title,artist:frame.artist,seconds:p})}
 $('play').onclick=()=>{if(preview){previewPos=position();previewAt=performance.now();previewPlaying=!previewPlaying}else send('toggle',{title:frame.title,artist:frame.artist})};
 $('position').oninput=()=>seek(Number($('position').value));
@@ -285,13 +285,13 @@ $('export').onclick=()=>{
 };
 function render(){
   const s=preview||frame;if(!s)return;
-  const l=s.lyr||{},lines=l.lines||[],known=preview?true:s.timelineKnown!==false,playing=preview?previewPlaying:s.playing;
+  const l=s.lyr||{},lines=l.lines||[],estimated=!preview&&s.timelineEstimated===true,known=preview?true:s.timelineKnown!==false||estimated,playing=preview?previewPlaying:s.playing;
   let p=position();
   if(preview&&s.dur>0&&p>=s.dur){previewPos=s.dur;previewPlaying=false;p=s.dur}
   const synced=l.synced!==false&&lines.length>0,index=synced&&known?lines.findLastIndex(x=>x.t<=p+(preview?offset:0)):-1;
   $('title').textContent=s.title||(tx('app_hero_title')??'');
   $('artist').textContent=s.artist||(tx('app_hero_artist')??'');
-  $('mode').textContent=(preview?tx('mode_manual'):known?tx('mode_follow'):tx('mode_no_timeline'))??'';
+  $('mode').textContent=(preview?tx('mode_manual'):known?(estimated?tx('mode_estimated')??tx('mode_follow'):tx('mode_follow')):tx('mode_no_timeline'))??'';
   $('exit-preview').hidden=!preview;
   $('previous').textContent=lines[index-1]?.x||'';
   $('current').textContent=l.instrumental?(tx('lyric_instrumental')??''):synced?(index<0?(known?tx('lyric_intro'):tx('lyric_wait_timeline')):lines[index]?.x||(tx('lyric_interlude')??'')):l.plain?(tx('lyric_plain_only')??''):l.source==='searching'?(tx('lyric_searching')??''):s.title?(tx('lyric_not_matched')??''):(tx('stage_wait')??'');
@@ -308,7 +308,7 @@ function render(){
   const canSeek=Boolean(preview||s.capabilities?.seek);
   const signature=JSON.stringify([lines,l.plain,synced,canSeek,lang]);
   if(signature!==lyricSignature){
-    lyricSignature=signature;listIndex=-2;$('lyric-list').replaceChildren();
+    lyricSignature=signature;listIndex=-2;cancelAnimationFrame(followAnim);followAnim=0;clearTimeout(followTimer);$('lyric-list').replaceChildren();
     if(!synced)$('lyric-list').textContent=l.plain||'';
     else for(const line of lines){
       const div=document.createElement('div');div.className='line';
@@ -322,9 +322,32 @@ function render(){
   if(index!==listIndex){
     listIndex=index;
     [...$('lyric-list').children].forEach((e,i)=>e.classList.toggle('active',i===index));
-    const active=$('lyric-list').children[index];
-    if(active)$('lyric-list').scrollTop=active.offsetTop-$('lyric-list').offsetTop-$('lyric-list').clientHeight/2;
+    followLyricLine(index);
   }
+}
+// 歌词列表跟随当前行：自己用 rAF 做缓动，不依赖 CSS scroll-behavior，
+// 位置用 getBoundingClientRect 计算，避免 offsetParent 变化时算错。
+// 定时器兜底：即使 rAF 被挂起（后台/内嵌环境），也能落到正确位置。
+function followLyricLine(index){
+  const list=$('lyric-list');
+  const active=index>=0?list.children[index]:null;
+  const max=Math.max(0,list.scrollHeight-list.clientHeight);
+  let target=0;
+  if(active){
+    const top=active.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop;
+    target=top+active.offsetHeight/2-list.clientHeight/2;
+  }
+  followTarget=Math.max(0,Math.min(max,target));
+  clearTimeout(followTimer);
+  followTimer=setTimeout(()=>{if(Math.abs(list.scrollTop-followTarget)>1){cancelAnimationFrame(followAnim);followAnim=0;list.scrollTop=followTarget}},400);
+  if(followAnim)return;
+  const step=()=>{
+    const diff=followTarget-list.scrollTop;
+    if(Math.abs(diff)<0.5){list.scrollTop=followTarget;followAnim=0;return}
+    list.scrollTop+=diff*.3;
+    followAnim=requestAnimationFrame(step);
+  };
+  followAnim=requestAnimationFrame(step);
 }
 setLanguage(window.__LB_LANG__||'zh-chs');
 connect();

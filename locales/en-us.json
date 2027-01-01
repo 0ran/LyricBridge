@@ -10,6 +10,7 @@
 "mode_follow": "Following the system player",
 "mode_manual": "Manual preview · not the player timeline",
 "mode_no_timeline": "The player gives no reliable timeline · manual preview available",
+"mode_estimated": "Estimated progress · player reports no timeline",
 "back_to_player": "Back to the current player",
 "diag_title": "Player / source identification test",
 "diag_player_waiting": "Player: waiting for service data",

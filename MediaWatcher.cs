@@ -197,9 +197,9 @@ namespace LyricBridge
                                         lastReport = PlayState.Now;
                                         lastPosition = pos; lastTimestamp = stamp.UtcTicks;
                                     }
-                                    if (!known) state.Mode = "unavailable";
+                                    if (!known) state.Mode = "estimated";
                                 }
-                                else { state.TimelineKnown = false; state.Mode = "unavailable"; }
+                                else { state.TimelineKnown = false; state.Mode = "estimated"; }
                                 previousKey = key; lastPlaying = playing;
                                 BridgeMedia.Attach(chosen, state, props, pb);
                             }

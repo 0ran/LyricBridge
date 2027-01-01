@@ -807,6 +807,12 @@ namespace LyricBridge
                 if (Lyr != null)
                     foreach (var l in Lyr.Lines) lines.Add(new { t = Math.Round(l.T, 3), x = l.Text });
 
+                // 有的播放器（例如部分版本的 QQ 音乐）根本不上报 SMTC 时间轴：位置、时长、
+                // LastUpdatedTime 全是零值。这时 pos 其实是本地时钟：从识别到这首歌并开始
+                // 播放时计时，暂停冻结、切歌归零。对外仍同时给出 timelineKnown=true（消费方
+                // 如壁纸据此使用进度）和 timelineEstimated=true（标明是估算而非播放器实测）。
+                bool timelineEstimated = !TimelineKnown && Key.Length > 0 && Title.Length > 0;
+
                 var o = new
                 {
                     t = Math.Round(Now, 3),
@@ -818,7 +824,8 @@ namespace LyricBridge
                     fixedLyricSource = LyricLoader.PreferredSource,
                     language = I18n.Current,
                     sessions = Watcher.Sessions,
-                    timelineKnown = TimelineKnown,
+                    timelineKnown = TimelineKnown || timelineEstimated,
+                    timelineEstimated,
                     player = Player,
                     playerName = Watcher.PlayerName(Player),
                     title = Title,

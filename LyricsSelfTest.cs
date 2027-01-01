@@ -216,6 +216,17 @@ namespace LyricBridge
             state.SetPlaying(false); state.OnSample(10, 0, 10, 0); var frozen = state.Position(); Thread.Sleep(30);
             Check(Math.Abs(state.Position() - frozen) < .001, "pause freezes timeline");
             state.OnSample(50, 0, 50, 0); Check(state.Position() == 50, "seek while paused");
+            var estimated = new PlayState();
+            estimated.Reset("qq-estimate|Song", "QQMusic.exe", "Song", "Singer", "Album");
+            estimated.SetPlaying(true); Thread.Sleep(40);
+            using (var frame = JsonDocument.Parse(estimated.ToJson()))
+            {
+                var root = frame.RootElement;
+                Check(root.GetProperty("timelineKnown").GetBoolean() && root.GetProperty("timelineEstimated").GetBoolean()
+                    && root.GetProperty("pos").GetDouble() > 0, "player without SMTC timeline exposes estimated progress");
+            }
+            estimated.SetPlaying(false); var estimatedFrozen = estimated.Position(); Thread.Sleep(40);
+            Check(Math.Abs(estimated.Position() - estimatedFrozen) < .001, "estimated progress freezes when paused");
             string title = "self-test-" + Guid.NewGuid().ToString("N");
             try
             {
