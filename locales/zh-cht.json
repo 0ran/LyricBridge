@@ -9,6 +9,7 @@
 "mode_follow": "跟隨系統播放器",
 "mode_manual": "手動預覽 · 非播放器時間軸",
 "mode_no_timeline": "播放器未提供可靠時間軸 · 可手動預覽",
+"mode_estimated": "估算進度 · 播放器未上報時間軸",
 "back_to_player": "返回目前播放器",
 "diag_title": "播放器 / 音源識別測試",
 "stage_wait": "等待音樂",
